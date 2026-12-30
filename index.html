@@ -1,0 +1,2897 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>2026 → 2027 跨年的烟火</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Ma+Shan+Zheng&display=swap" />
+  <style>
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+:root {
+  --bg-deep: #02050a;
+  --text-main: rgba(255, 255, 255, 0.92);
+  --text-sub: rgba(220, 232, 245, 0.62);
+  --glass-bg: rgba(8, 12, 18, 0.56);
+  --glass-border: rgba(255, 255, 255, 0.16);
+  --glass-hover: rgba(255, 255, 255, 0.14);
+  --accent-pink: #ff8bc8;
+  --accent-cyan: #7ef2ff;
+  --accent-gold: #ffd98a;
+  --font-serif: "Songti SC", "STSong", "Noto Serif SC", "Source Han Serif SC", Georgia, serif;
+  --font-sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+html, body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--bg-deep);
+  color: var(--text-main);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+  touch-action: none;
+}
+
+#stage {
+  position: relative;
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+  cursor: crosshair;
+  background: #010308;
+}
+
+#skyCanvas,
+#fxCanvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+#skyCanvas {
+  z-index: 1;
+}
+
+#fxCanvas {
+  z-index: 2;
+  pointer-events: none;
+}
+
+/* Aim reticle for index finger or drag */
+.aim-reticle {
+  position: fixed;
+  z-index: 5;
+  width: 34px;
+  height: 34px;
+  margin-left: -17px;
+  margin-top: -17px;
+  pointer-events: none;
+  transition: opacity 0.18s ease;
+}
+
+.aim-reticle.hidden {
+  opacity: 0;
+}
+
+.reticle-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 1.5px solid rgba(170, 240, 255, 0.72);
+  box-shadow: 0 0 12px rgba(126, 242, 255, 0.5);
+  animation: reticlePulse 1.4s ease-in-out infinite;
+}
+
+.reticle-dot {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 5px;
+  height: 5px;
+  margin: -2.5px 0 0 -2.5px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 10px #fff, 0 0 18px var(--accent-cyan);
+}
+
+@keyframes reticlePulse {
+  0%, 100% { transform: scale(0.92); opacity: 0.7; }
+  50% { transform: scale(1.18); opacity: 1; }
+}
+
+/* Photo Memory Overlay */
+.memory-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  transform-origin: center center;
+  will-change: transform;
+  transition: opacity 0.5s ease;
+}
+
+.memory-layer.hidden {
+  opacity: 0;
+}
+
+.memory-card-wrap {
+  position: relative;
+  width: min(310px, 42vw);
+  aspect-ratio: 3 / 4;
+  border-radius: 14px;
+  overflow: hidden;
+  background: rgba(10, 14, 24, 0.14);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  box-shadow:
+    0 0 36px rgba(255, 195, 225, 0.2),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.22);
+  transform: scale(0.86) rotate(-2deg);
+  opacity: 0;
+  transition:
+    transform 0.75s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.55s ease,
+    box-shadow 0.5s ease;
+  will-change: transform, opacity;
+}
+
+.memory-card-wrap.visible {
+  opacity: 1;
+  transform: scale(1) rotate(var(--tilt, -2deg));
+}
+
+.memory-card-wrap img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  opacity: 0.92;
+}
+
+.memory-caption {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 24px 14px 12px;
+  background: transparent;
+  font-size: 12px;
+  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.75);
+  letter-spacing: 0.08em;
+  color: rgba(255, 245, 250, 0.9);
+  text-align: center;
+  font-family: var(--font-serif);
+}
+
+/* HUD Layer */
+.hud {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  pointer-events: none;
+  transition: opacity 0.35s ease;
+}
+
+.hud.is-hidden {
+  opacity: 0;
+  pointer-events: none !important;
+}
+
+.hud.is-hidden * {
+  pointer-events: none !important;
+}
+
+/* Top-Left */
+.hud-top-left {
+  position: absolute;
+  top: 20px;
+  left: 24px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 1.5;
+  letter-spacing: 0.14em;
+  color: rgba(235, 244, 255, 0.72);
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.7);
+}
+
+.hud-year {
+  font-weight: 500;
+}
+
+.hud-timer {
+  color: rgba(200, 222, 240, 0.56);
+}
+
+/* Top-Center Gesture Pill */
+.hud-top-center {
+  position: absolute;
+  top: 18px;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.gesture-pill {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 15px;
+  border-radius: 999px;
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  color: rgba(240, 245, 255, 0.85);
+  white-space: nowrap;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.35);
+}
+
+.g-item i {
+  font-style: normal;
+  opacity: 0.9;
+  margin-right: 2px;
+}
+
+.g-sep {
+  opacity: 0.32;
+}
+
+/* Top-Right minimal toggle */
+.hud-top-right {
+  position: absolute;
+  top: 18px;
+  right: 22px;
+  pointer-events: auto;
+}
+
+.icon-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  backdrop-filter: blur(10px);
+  color: rgba(235, 242, 255, 0.78);
+  font-size: 11px;
+  letter-spacing: 0.05em;
+  cursor: pointer;
+  transition: background 0.2s, border-color 0.2s, color 0.2s;
+}
+
+.icon-chip:hover {
+  background: var(--glass-hover);
+  border-color: rgba(255, 255, 255, 0.32);
+  color: #fff;
+}
+
+.chip-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: rgba(160, 235, 255, 0.75);
+  box-shadow: 0 0 8px rgba(126, 242, 255, 0.7);
+}
+
+/* Bottom-Left credit */
+.hud-bottom-left {
+  position: absolute;
+  bottom: 20px;
+  left: 24px;
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  color: rgba(220, 230, 242, 0.38);
+}
+
+/* Bottom-Center Bilingual Captions */
+.hud-bottom-center {
+  position: absolute;
+  bottom: 34px;
+  left: 50%;
+  transform: translateX(-50%);
+  text-align: center;
+  width: min(620px, 76vw);
+  transition: opacity 0.45s ease, transform 0.45s ease;
+}
+
+.hud-bottom-center.fading {
+  opacity: 0;
+  transform: translateX(-50%) translateY(6px);
+}
+
+.caption-zh {
+  font-family: var(--font-serif);
+  font-size: clamp(16px, 2vw, 22px);
+  letter-spacing: 0.16em;
+  color: rgba(255, 252, 248, 0.94);
+  text-shadow: 0 0 18px rgba(255, 220, 190, 0.35), 0 2px 10px rgba(0, 0, 0, 0.75);
+}
+
+.caption-en {
+  margin-top: 5px;
+  font-family: var(--font-serif);
+  font-size: clamp(10px, 1.05vw, 12px);
+  letter-spacing: 0.18em;
+  color: rgba(235, 238, 245, 0.58);
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.8);
+}
+
+/* Bottom-Right: Hand Tracking PiP & Control Bar */
+.hud-bottom-right {
+  position: absolute;
+  right: 22px;
+  bottom: 18px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 10px;
+  pointer-events: auto;
+}
+
+.hand-pip {
+  position: relative;
+  width: 144px;
+  height: 104px;
+  border-radius: 10px;
+  overflow: hidden;
+  background: rgba(6, 9, 14, 0.62);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.48);
+  cursor: pointer;
+  transition: border-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+.hand-pip:hover {
+  border-color: rgba(255, 255, 255, 0.34);
+}
+
+.hand-pip.active {
+  border-color: rgba(126, 242, 255, 0.55);
+  box-shadow: 0 0 18px rgba(126, 242, 255, 0.2), 0 8px 28px rgba(0, 0, 0, 0.5);
+}
+
+#handCanvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.hand-status {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 5px;
+  text-align: center;
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  color: rgba(240, 246, 255, 0.8);
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9);
+  pointer-events: none;
+}
+
+.control-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: nowrap;
+}
+
+.ctrl-btn {
+  padding: 4px 9px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: rgba(228, 236, 248, 0.68);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  white-space: nowrap;
+}
+
+.ctrl-btn:hover {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.ctrl-btn.pill-toggle {
+  border-color: rgba(255, 255, 255, 0.24);
+  background: rgba(12, 16, 24, 0.55);
+  color: rgba(235, 242, 255, 0.85);
+}
+
+.ctrl-btn.pill-toggle.is-on {
+  border-color: rgba(255, 255, 255, 0.8);
+  background: rgba(255, 255, 255, 0.16);
+  color: #fff;
+  box-shadow: 0 0 12px rgba(255, 255, 255, 0.2);
+}
+
+/* Restore button when HUD hidden */
+.restore-hud-btn {
+  position: fixed;
+  top: 16px;
+  right: 18px;
+  z-index: 20;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: rgba(10, 14, 22, 0.5);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  color: rgba(255, 255, 255, 0.72);
+  font-size: 11px;
+  cursor: pointer;
+  backdrop-filter: blur(8px);
+  transition: opacity 0.25s ease, background 0.2s ease;
+}
+
+.restore-hud-btn.hidden {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.restore-hud-btn:hover {
+  background: rgba(255, 255, 255, 0.15);
+  color: #fff;
+}
+
+/* Responsive adjustments */
+@media (max-width: 720px) {
+  .gesture-pill {
+    font-size: 10px;
+    padding: 5px 10px;
+    gap: 5px;
+    max-width: 74vw;
+    overflow: hidden;
+  }
+  .hud-top-left {
+    top: 14px;
+    left: 14px;
+    font-size: 10px;
+  }
+  .hud-top-right {
+    top: 14px;
+    right: 14px;
+  }
+  .hud-bottom-center {
+    bottom: 92px;
+    width: 90vw;
+  }
+  .hud-bottom-right {
+    right: 12px;
+    bottom: 12px;
+    left: 12px;
+    align-items: center;
+  }
+  .hand-pip {
+    display: none;
+  }
+  .hud-bottom-left {
+    display: none;
+  }
+  .memory-card-wrap {
+    width: min(240px, 66vw);
+  }
+}
+
+/* ============================================================================
+ * Poetic Calligraphy Wish Overlay (center write-in -> glide top-left -> lines -> finale)
+ * ============================================================================ */
+#wish-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 25;
+  pointer-events: none;
+  user-select: none;
+  transition: opacity 0.25s linear;
+}
+
+.wish-title,
+.wish-finale {
+  position: fixed;
+  font-family: 'Ma Shan Zheng', 'Kaiti SC', 'STKaiti', 'KaiTi', 'Songti SC', cursive, serif;
+  color: rgba(248, 250, 255, 0.96);
+  white-space: nowrap;
+  text-shadow:
+    0 0 12px rgba(205, 225, 255, 0.62),
+    0 0 28px rgba(155, 195, 255, 0.34),
+    0 2px 10px rgba(0, 0, 0, 0.55);
+}
+
+.wish-title {
+  left: 50vw;
+  top: 46vh;
+  font-size: clamp(38px, 6.2vw, 76px);
+  letter-spacing: 0.12em;
+  transform: translate(-50%, -50%) scale(1);
+  transform-origin: left top;
+  transition:
+    left 1.75s cubic-bezier(0.22, 1, 0.36, 1),
+    top 1.75s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 1.75s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.wish-title.is-docked {
+  left: clamp(22px, 3.2vw, 44px);
+  top: clamp(54px, 6.8vh, 66px);
+  transform: translate(0, 0) scale(0.46);
+}
+
+.wish-lines {
+  position: fixed;
+  left: clamp(22px, 3.2vw, 44px);
+  top: calc(clamp(54px, 6.8vh, 66px) + clamp(30px, 4.2vw, 46px));
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: min(460px, 68vw);
+}
+
+.wish-line {
+  margin: 0;
+  font-family: 'Ma Shan Zheng', 'Kaiti SC', 'STKaiti', 'KaiTi', 'Songti SC', cursive, serif;
+  font-size: clamp(16px, 1.75vw, 24px);
+  line-height: 1.5;
+  letter-spacing: 0.08em;
+  color: rgba(242, 246, 255, 0.9);
+  text-shadow:
+    0 0 10px rgba(190, 215, 255, 0.45),
+    0 1px 8px rgba(0, 0, 0, 0.7);
+}
+
+.wish-finale {
+  right: clamp(28px, 4.5vw, 68px);
+  bottom: clamp(118px, 16vh, 164px);
+  font-size: clamp(34px, 5vw, 66px);
+  letter-spacing: 0.14em;
+  color: rgba(255, 250, 240, 0.96);
+  text-shadow:
+    0 0 16px rgba(255, 224, 165, 0.68),
+    0 0 38px rgba(255, 195, 115, 0.36),
+    0 2px 12px rgba(0, 0, 0, 0.6);
+}
+
+.w-ch {
+  display: inline-block;
+  opacity: 0;
+  filter: blur(8px);
+  transform: translateY(10px) scale(0.92);
+  transition:
+    opacity 0.62s cubic-bezier(0.22, 1, 0.36, 1),
+    filter 0.68s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.68s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.w-ch.is-in {
+  opacity: 1;
+  filter: blur(0);
+  transform: translateY(0) scale(1);
+}
+
+.music-prompt-pill {
+  display: block;
+  margin: 10px auto 0;
+  padding: 5px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 224, 165, 0.45);
+  background: rgba(18, 14, 10, 0.62);
+  backdrop-filter: blur(10px);
+  color: rgba(255, 238, 200, 0.94);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  cursor: pointer;
+  pointer-events: auto;
+  box-shadow: 0 0 18px rgba(255, 206, 118, 0.22);
+  transition: opacity 0.35s ease, transform 0.2s ease, background 0.2s ease;
+}
+.music-prompt-pill:hover {
+  background: rgba(255, 210, 128, 0.22);
+  transform: scale(1.03);
+}
+.music-prompt-pill.hidden {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Mobile vertical screen polish for wish calligraphy & music prompt */
+@media (max-width: 720px) {
+  .wish-title {
+    font-size: 38px;
+  }
+  .wish-title.is-docked {
+    left: 14px;
+    top: 48px;
+    transform: translate(0, 0) scale(0.56);
+  }
+  .wish-lines {
+    left: 14px;
+    top: 84px;
+    gap: 5px;
+    max-width: 82vw;
+  }
+  .wish-line {
+    font-size: 14px;
+    line-height: 1.42;
+  }
+  .wish-finale {
+    right: 18px;
+    bottom: 138px;
+    font-size: 36px;
+  }
+  .music-prompt-pill {
+    margin-top: 8px;
+    font-size: 10px;
+    padding: 4px 11px;
+  }
+}
+
+/* Minimal romantic 1-tap opening curtain (only appears when autoplay is blocked) */
+.start-curtain {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(2, 5, 14, 0.34);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  cursor: pointer;
+  transition: opacity 0.65s ease;
+}
+.start-curtain.hidden {
+  opacity: 0;
+  pointer-events: none;
+}
+.curtain-inner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  text-align: center;
+}
+.curtain-year {
+  font-family: 'Songti SC', 'STSong', Georgia, serif;
+  font-size: clamp(14px, 2vw, 18px);
+  letter-spacing: 0.28em;
+  color: rgba(255, 232, 186, 0.88);
+  text-shadow: 0 0 16px rgba(255, 210, 140, 0.45);
+}
+.curtain-btn {
+  padding: 12px 28px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 228, 172, 0.62);
+  background: rgba(14, 16, 26, 0.62);
+  color: rgba(255, 250, 240, 0.96);
+  font-family: 'Songti SC', 'STSong', 'PingFang SC', Georgia, serif;
+  font-size: 15px;
+  letter-spacing: 0.16em;
+  cursor: pointer;
+  box-shadow: 0 0 28px rgba(255, 214, 138, 0.28);
+  transition: transform 0.22s ease, background 0.22s ease, box-shadow 0.22s ease;
+}
+.curtain-btn:hover {
+  background: rgba(255, 222, 165, 0.2);
+  transform: scale(1.04);
+  box-shadow: 0 0 36px rgba(255, 214, 138, 0.45);
+}
+
+  </style>
+  <!-- MediaPipe Hands (optional online CDN, gracefully falls back if offline or denied) -->
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js" crossorigin="anonymous" defer></script>
+</head>
+<body style="background:#02050a;margin:0;overflow:hidden;">
+  <div id="stage">
+    <canvas id="skyCanvas"></canvas>
+    <canvas id="fxCanvas"></canvas>
+
+    <!-- Subtle reticle for finger-pointing / mouse aiming -->
+    <div id="aimReticle" class="aim-reticle hidden">
+      <div class="reticle-ring"></div>
+      <div class="reticle-dot"></div>
+    </div>
+
+    <!-- Photo Memory Overlay Layer -->
+    <div id="memoryLayer" class="memory-layer hidden" aria-hidden="true">
+      <div class="memory-card-wrap" id="memoryCardWrap">
+        <img id="memoryImg" alt="回忆照片" style="display:none" />
+        <div class="memory-caption" id="memoryCaption"></div>
+      </div>
+    </div>
+
+    <!-- Poetic Calligraphy Wish Overlay -->
+    <div id="wish-overlay" aria-hidden="true">
+      <div id="wish-title" class="wish-title"></div>
+      <div id="wish-lines" class="wish-lines"></div>
+      <div id="wish-finale" class="wish-finale"></div>
+    </div>
+
+    <!-- HUD Overlay -->
+    <div id="hud" class="hud">
+      <!-- Top-Left: Year Range & Live Timer -->
+      <div class="hud-top-left">
+        <div class="hud-year">2026 → 2027</div>
+        <div class="hud-timer" id="hudTimer">00.0s</div>
+      </div>
+
+      <!-- Top-Center: Gesture Guide Pill -->
+      <div class="hud-top-center">
+        <div class="gesture-pill" id="gestureGuidePill">
+          <span class="g-item"><i>☝</i> 食指 转向</span>
+          <span class="g-sep">·</span>
+          <span class="g-item"><i>✊</i> 握拳 连射</span>
+          <span class="g-sep">·</span>
+          <span class="g-item"><i>✋</i> 握拳松开 齐射</span>
+        </div>
+        <button id="musicPromptBtn" class="music-prompt-pill" type="button">点击开启音乐 · Tap for Music</button>
+      </div>
+
+      <!-- Top-Right: Mode Badge / Quick Show Trigger -->
+      <div class="hud-top-right">
+        <button id="btnMinimal" class="icon-chip" title="隐藏/显示界面 (H)" aria-label="切换界面显示">
+          <span class="chip-dot"></span>
+          <span id="minimalLabel">隐藏</span>
+        </button>
+      </div>
+
+      <!-- Bottom-Center: Bilingual Caption / Lyrics -->
+      <div class="hud-bottom-center" id="captionBox">
+        <div class="caption-zh" id="captionZh">跨年的烟火</div>
+        <div class="caption-en" id="captionEn">New Year's fireworks</div>
+      </div>
+
+      <!-- Bottom-Right: Hand Tracking PiP + Action Controls -->
+      <div class="hud-bottom-right">
+        <div class="hand-pip" id="handPip" title="点击开启/关闭摄像头手势识别">
+          <video id="webcamVideo" playsinline muted class="hidden"></video>
+          <canvas id="handCanvas" width="144" height="104"></canvas>
+          <div class="hand-status" id="handStatus">点击画面燃放</div>
+        </div>
+
+        <div class="control-bar">
+          <button class="ctrl-btn" id="btnReplay" title="重放完整 29 秒演出 (R)">重放</button>
+          <button class="ctrl-btn" id="btnSalvo" title="齐射烟花 (Space)">齐射</button>
+          <button class="ctrl-btn" id="btn2027" title="燃放 洪玉婷 元旦快乐 粒子烟花 (2)">压轴</button>
+          <button class="ctrl-btn" id="btnPhoto" title="上传自定义回忆照片">换照片</button>
+          <button class="ctrl-btn" id="btnMusic" title="导入本地 MP3/音频背景音乐">换音乐</button>
+          <button class="ctrl-btn pill-toggle" id="btnGesture" title="开启/关闭摄像头手势控制">手势</button>
+          <button class="ctrl-btn pill-toggle" id="btnSound" title="开启/关闭背景音乐与烟花音效">音效</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Subtle hint when UI is hidden -->
+    <button id="restoreHudBtn" class="restore-hud-btn hidden" title="显示界面">显示界面</button>
+
+    <!-- Hidden Multi-file Input for Custom Photos -->
+    <input type="file" id="photoInput" accept="image/*" multiple hidden />
+    <input type="file" id="musicInput" accept="audio/*" hidden />
+
+    <!-- Romantic 1-tap start curtain (shown ONLY if browser blocks autoplay) -->
+    <div id="startCurtain" class="start-curtain hidden" aria-label="开启烟火与音乐">
+      <div class="curtain-inner">
+        <div class="curtain-year">2026 → 2027</div>
+        <button id="startCurtainBtn" class="curtain-btn" type="button">轻触开启烟火与音乐</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+/* ============================================================================
+ * 2026 → 2027 跨年的烟火 (True 3D Perspective + Hand-Gesture Replica)
+ * Architecture:
+ * - Real 3D World Space (x, y, z) with perspective camera (yaw, pitch, roll, dist)
+ * - Camera stays calm & steady when idle; steers smoothly via Index Finger or Mouse
+ * - Exact 3-rule gesture state machine matching the original video:
+ *     1. 食指 转向 (Index finger steers 3D camera & launches toward aim)
+ *     2. 握拳 连射 (Fist triggers rapid-fire launches)
+ *     3. 握拳松开 齐射 (Releasing fist → open palm triggers grand full-sky salvo)
+ * - 3D Suspension Bridge, City Skyline & LIVE Water Mirror Reflection at y = 0
+ * - Firework types: Double-ring Chrysanthemum, Golden Willow, Saturn Planet Ring,
+ *   Glowing Parametric Heart, and 2027 Sparkling Particle Text Finale
+ * - Lyric timeline + Photo Memory Carousel with pulsing 3D Heart Particle Halo
+ * ============================================================================ */
+
+(() => {
+  'use strict';
+
+  // ---------------- Expiration Gate: 2027-01-01 (ends at 2027-01-02 00:00:00+08:00) ----------------
+  const EXPIRE_AT = new Date('2027-01-02T00:00:00+08:00').getTime();
+  if (Date.now() >= EXPIRE_AT) {
+    document.body.innerHTML =
+      '<div style="position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;' +
+      'background:radial-gradient(ellipse at 50% 60%,#0e1626 0%,#03050a 100%);color:rgba(255,250,242,.92);' +
+      'font-family:\'Songti SC\',\'STSong\',\'PingFang SC\',Georgia,serif;text-align:center;padding:24px;letter-spacing:.14em;">' +
+      '<div style="font-size:13px;color:rgba(255,222,168,.7);margin-bottom:14px;">2026 → 2027</div>' +
+      '<div style="font-size:24px;margin-bottom:12px;">这场烟火已落幕</div>' +
+      '<div style="font-size:13px;color:rgba(220,230,245,.55);">链接已于 2027 年 1 月 1 日到期 · 岁岁平安</div>' +
+      '</div>';
+    return;
+  }
+
+  // ---------------- DOM References ----------------
+  const stage = document.getElementById('stage');
+  const skyCanvas = document.getElementById('skyCanvas');
+  const fxCanvas = document.getElementById('fxCanvas');
+  const skyCtx = skyCanvas.getContext('2d');
+  const fxCtx = fxCanvas.getContext('2d');
+
+  const aimReticle = document.getElementById('aimReticle');
+  const memoryLayer = document.getElementById('memoryLayer');
+  const memoryCardWrap = document.getElementById('memoryCardWrap');
+  const memoryImg = document.getElementById('memoryImg');
+  const memoryCaption = document.getElementById('memoryCaption');
+
+  const hud = document.getElementById('hud');
+  const hudTimer = document.getElementById('hudTimer');
+  const captionBox = document.getElementById('captionBox');
+  const captionZh = document.getElementById('captionZh');
+  const captionEn = document.getElementById('captionEn');
+
+  const handPip = document.getElementById('handPip');
+  const handCanvas = document.getElementById('handCanvas');
+  const handCtx = handCanvas.getContext('2d');
+  const handStatus = document.getElementById('handStatus');
+  const webcamVideo = document.getElementById('webcamVideo');
+
+  const btnReplay = document.getElementById('btnReplay');
+  const btnSalvo = document.getElementById('btnSalvo');
+  const btn2027 = document.getElementById('btn2027');
+  const btnPhoto = document.getElementById('btnPhoto');
+  const btnGesture = document.getElementById('btnGesture');
+  const btnSound = document.getElementById('btnSound');
+  const btnMinimal = document.getElementById('btnMinimal');
+  const restoreHudBtn = document.getElementById('restoreHudBtn');
+  const photoInput = document.getElementById('photoInput');
+
+  // Update gesture pill to match the original video's exact 3 rules
+  const gestureGuidePill = document.getElementById('gestureGuidePill');
+  if (gestureGuidePill) {
+    gestureGuidePill.innerHTML =
+      '<span class="g-item"><i>☝</i> 食指 转向</span>' +
+      '<span class="g-sep">·</span>' +
+      '<span class="g-item"><i>✊</i> 握拳 连射</span>' +
+      '<span class="g-sep">·</span>' +
+      '<span class="g-item"><i>✋</i> 握拳松开 齐射</span>';
+  }
+
+  // ---------------- Viewport & DPR ----------------
+  let W = window.innerWidth;
+  let H = window.innerHeight;
+  let DPR = Math.min(window.devicePixelRatio || 1, 2);
+
+  function resize() {
+    W = window.innerWidth;
+    H = window.innerHeight;
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    skyCanvas.width = Math.floor(W * DPR);
+    skyCanvas.height = Math.floor(H * DPR);
+    fxCanvas.width = Math.floor(W * DPR);
+    fxCanvas.height = Math.floor(H * DPR);
+    skyCtx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    fxCtx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  }
+  window.addEventListener('resize', resize);
+
+  // ---------------- Helpers ----------------
+  const rand = (a, b) => Math.random() * (b - a) + a;
+  const randInt = (a, b) => Math.floor(rand(a, b + 1));
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+  // ---------------- True 3D Perspective Camera ----------------
+  // World coordinate system:
+  //   x: left (-) / right (+)
+  //   y: up (+), y = 0 is the river water surface!
+  //   z: away from camera (+); fireworks live around z = 500..1150
+  const cam = {
+    x: 0,
+    y: 42,
+    z: -520,
+    yaw: 0,      // left/right rotation (rad)
+    pitch: 0.08, // slight upward look (rad)
+    roll: 0,     // horizon bank/tilt (rad)
+    fov: 620,
+    // User look-around offset (driven by index finger gesture or mouse steering)
+    targetYaw: 0,
+    targetPitch: 0.14,
+    targetRoll: 0,
+    targetZ: -420,
+    shake: 0,
+    shakeX: 0,
+    shakeY: 0,
+  };
+
+  function addShake(amount = 5) {
+    cam.shake = Math.min(18, cam.shake + amount);
+  }
+
+  // Project 3D world point (wx, wy, wz) → screen { sx, sy, scale, depth }
+  function project3D(wx, wy, wz, cosY, sinY, cosP, sinP, cosR, sinR) {
+    // Translate relative to camera
+    const dx = wx - cam.x;
+    const dy = wy - cam.y;
+    const dz = wz - cam.z;
+
+    // Rotate yaw around Y axis
+    const x1 = dx * cosY - dz * sinY;
+    const z1 = dx * sinY + dz * cosY;
+
+    // Rotate pitch around X axis
+    const y2 = dy * cosP - z1 * sinP;
+    const z2 = dy * sinP + z1 * cosP;
+
+    if (z2 < 25) return null; // behind camera near plane
+
+    const scale = cam.fov / z2;
+    const px = x1 * scale;
+    const py = -y2 * scale; // canvas Y goes down
+
+    // Rotate roll around Z axis (horizon tilt when steering!)
+    const rx = px * cosR - py * sinR;
+    const ry = px * sinR + py * cosR;
+
+    return {
+      sx: W * 0.5 + rx + cam.shakeX,
+      sy: H * 0.56 + ry + cam.shakeY,
+      scale,
+      depth: z2,
+    };
+  }
+
+  const smooth = (t) => {
+    const c = clamp(t, 0, 1);
+    return c * c * (3 - 2 * c);
+  };
+  const mix = (a, b, t) => a + (b - a) * t;
+
+  const LOOP_DURATION = 29.0; // Exact match with bgm.mp3 length for seamless audio-visual sync!
+  let fovSurge = 0;
+
+  function sampleFPVPath(t) {
+    // Bold, unmistakable continuous 29.0s FPV drone flight over Victoria Harbour!
+    // Always banking, sweeping, climbing/diving, and zooming with zero pauses.
+    const w = (t / LOOP_DURATION) * Math.PI * 2;
+    return {
+      x: Math.sin(w * 2) * 320 + Math.sin(w) * 140,
+      y: 145 + Math.sin(w * 3 - 0.4) * 92 + Math.cos(w * 2) * 38,
+      z: -330 + Math.cos(w * 2) * 185 + Math.sin(w * 3) * 55,
+      yaw: -Math.sin(w * 2) * 0.36 - Math.sin(w) * 0.14,
+      pitch: 0.14 - Math.sin(w * 3 - 0.4) * 0.085 + Math.cos(w * 2) * 0.035,
+      roll: Math.cos(w * 2) * 0.135 + Math.sin(w * 3) * 0.06,
+      fov: 640 + Math.sin(w * 2) * 62 + Math.cos(w * 3) * 28,
+    };
+  }
+
+  function updateCamera(dt, tLoop = 0) {
+    const path = sampleFPVPath(tLoop);
+    // Blend user's live gesture / mouse look-around offset right on top of the FPV cruise path!
+    const userYaw = cam.targetYaw;
+    const userPitch = cam.targetPitch - 0.14;
+    const userRoll = cam.targetRoll;
+    const userZ = cam.targetZ + 420;
+
+    const ease = 1 - Math.exp(-4.2 * dt);
+    cam.x += (path.x - cam.x) * ease;
+    cam.y += (path.y - cam.y) * ease;
+    cam.z += ((path.z + userZ * 0.35) - cam.z) * ease;
+    cam.yaw += ((path.yaw + userYaw * 0.85) - cam.yaw) * ease;
+    cam.pitch += ((path.pitch + userPitch * 0.75) - cam.pitch) * ease;
+    cam.roll += ((path.roll + userRoll * 0.75) - cam.roll) * ease;
+    cam.fov += ((path.fov + fovSurge) - cam.fov) * ease;
+    fovSurge *= Math.pow(0.18, dt);
+
+    if (cam.shake > 0.05) {
+      cam.shakeX = (Math.random() - 0.5) * 2 * cam.shake;
+      cam.shakeY = (Math.random() - 0.5) * 2 * cam.shake;
+      cam.shake *= Math.pow(0.035, dt);
+    } else {
+      cam.shake = 0;
+      cam.shakeX = 0;
+      cam.shakeY = 0;
+    }
+  }
+
+  // ---------------- Web Audio API Sound & Ambient Music Engine ----------------
+  class FireworkAudio {
+    constructor() {
+      this.ctx = null;
+      this.enabled = false;
+      this.noiseBuffer = null;
+      this.musicTimer = null;
+      this.musicStep = 0;
+      this.customAudio = new Audio('./bgm.mp3');
+      this.customAudio.loop = true;
+      this.customAudio.volume = 0.82;
+      this.customAudio.preload = 'auto';
+      this.usingCustom = true;
+    }
+    init() {
+      if (this.ctx) return;
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return;
+      this.ctx = new AudioCtx();
+      const sr = this.ctx.sampleRate;
+      const len = Math.floor(sr * 1.6);
+      this.noiseBuffer = this.ctx.createBuffer(1, len, sr);
+      const data = this.noiseBuffer.getChannelData(0);
+      for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+    }
+    toggle(forceState) {
+      this.enabled = typeof forceState === 'boolean' ? forceState : !this.enabled;
+      if (this.enabled) {
+        this.init();
+        if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+        this.startMusic();
+        const mp = document.getElementById('musicPromptBtn');
+        if (mp) mp.classList.add('hidden');
+      } else {
+        this.stopMusic();
+      }
+      btnSound.classList.toggle('is-on', this.enabled);
+      btnSound.textContent = this.enabled ? '静音' : '音效';
+      return this.enabled;
+    }
+    loadCustomAudio(url) {
+      if (this.customAudio) {
+        this.customAudio.pause();
+        this.customAudio = null;
+      }
+      this.customAudio = new Audio(url);
+      this.customAudio.loop = true;
+      this.customAudio.volume = 0.72;
+      this.usingCustom = true;
+      if (this.enabled) {
+        this.stopSynthLoop();
+        this.customAudio.play().catch(() => {});
+      } else {
+        this.toggle(true);
+      }
+    }
+    startMusic() {
+      if (this.usingCustom && this.customAudio) {
+        this.customAudio.play().catch(() => {});
+        return;
+      }
+      if (this.musicTimer || !this.ctx) return;
+      // Dreamy New Year chord progression (Fmaj7 - G - Em7 - Am - Dm7 - G - Cmaj7 - C7)
+      const chords = [
+        [174.61, 220.00, 261.63, 329.63], // Fmaj7
+        [196.00, 246.94, 293.66, 392.00], // G
+        [164.81, 196.00, 246.94, 293.66], // Em7
+        [220.00, 261.63, 329.63, 392.00], // Am7
+        [146.83, 220.00, 261.63, 349.23], // Dm7
+        [196.00, 246.94, 293.66, 349.23], // G7
+        [130.81, 196.00, 246.94, 329.63], // Cmaj7
+        [130.81, 220.00, 261.63, 329.63], // C6
+      ];
+      const beatMs = 476; // ~126 BPM matching the fireworks pulse
+      this.musicTimer = setInterval(() => {
+        if (!this.enabled || !this.ctx || this.ctx.state !== 'running') return;
+        const now = this.ctx.currentTime;
+        const step = this.musicStep++;
+        const chordIdx = Math.floor(step / 4) % chords.length;
+        const chord = chords[chordIdx];
+
+        // Warm low-pass synth pad on each chord change
+        if (step % 4 === 0) {
+          chord.forEach((freq) => {
+            const osc = this.ctx.createOscillator();
+            const lp = this.ctx.createBiquadFilter();
+            const g = this.ctx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(freq, now);
+            lp.type = 'lowpass';
+            lp.frequency.setValueAtTime(760, now);
+            g.gain.setValueAtTime(0.0001, now);
+            g.gain.linearRampToValueAtTime(0.022, now + 0.32);
+            g.gain.exponentialRampToValueAtTime(0.0001, now + 1.95);
+            osc.connect(lp).connect(g).connect(this.ctx.destination);
+            osc.start(now);
+            osc.stop(now + 2.0);
+          });
+        }
+
+        // Gentle celesta / bell sparkle arpeggio
+        const arpNote = chord[(step * 2 + Math.floor(step / 8)) % chord.length] * 2;
+        const bOsc = this.ctx.createOscillator();
+        const bGain = this.ctx.createGain();
+        bOsc.type = 'sine';
+        bOsc.frequency.setValueAtTime(arpNote, now);
+        bGain.gain.setValueAtTime(0.0001, now);
+        bGain.gain.linearRampToValueAtTime(0.026, now + 0.015);
+        bGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.72);
+        bOsc.connect(bGain).connect(this.ctx.destination);
+        bOsc.start(now);
+        bOsc.stop(now + 0.76);
+
+        // Soft pulsing heartbeat kick
+        if (step % 2 === 0) {
+          const kOsc = this.ctx.createOscillator();
+          const kGain = this.ctx.createGain();
+          kOsc.type = 'sine';
+          kOsc.frequency.setValueAtTime(98, now);
+          kOsc.frequency.exponentialRampToValueAtTime(38, now + 0.16);
+          kGain.gain.setValueAtTime(0.055, now);
+          kGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.22);
+          kOsc.connect(kGain).connect(this.ctx.destination);
+          kOsc.start(now);
+          kOsc.stop(now + 0.24);
+        }
+      }, beatMs);
+    }
+    stopSynthLoop() {
+      if (this.musicTimer) {
+        clearInterval(this.musicTimer);
+        this.musicTimer = null;
+      }
+    }
+    stopMusic() {
+      this.stopSynthLoop();
+      if (this.customAudio) this.customAudio.pause();
+    }
+    playLaunch() {
+      if (!this.enabled || !this.ctx || !this.noiseBuffer) return;
+      const t = this.ctx.currentTime;
+      const src = this.ctx.createBufferSource();
+      src.buffer = this.noiseBuffer;
+      const f = this.ctx.createBiquadFilter();
+      f.type = 'bandpass';
+      f.frequency.setValueAtTime(620, t);
+      f.frequency.exponentialRampToValueAtTime(2100, t + 0.35);
+      f.Q.value = 3;
+      const g = this.ctx.createGain();
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(0.04, t + 0.06);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.4);
+      src.connect(f).connect(g).connect(this.ctx.destination);
+      src.start(t);
+      src.stop(t + 0.44);
+    }
+    playBurst(strength = 1) {
+      if (!this.enabled || !this.ctx || !this.noiseBuffer) return;
+      const t = this.ctx.currentTime;
+      const osc = this.ctx.createOscillator();
+      const og = this.ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(112 * rand(0.9, 1.1), t);
+      osc.frequency.exponentialRampToValueAtTime(32, t + 0.42);
+      og.gain.setValueAtTime(0.15 * strength, t);
+      og.gain.exponentialRampToValueAtTime(0.0001, t + 0.45);
+      osc.connect(og).connect(this.ctx.destination);
+      osc.start(t);
+      osc.stop(t + 0.47);
+
+      const src = this.ctx.createBufferSource();
+      src.buffer = this.noiseBuffer;
+      const lp = this.ctx.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.frequency.setValueAtTime(1700, t);
+      lp.frequency.exponentialRampToValueAtTime(240, t + 0.85);
+      const g = this.ctx.createGain();
+      g.gain.setValueAtTime(0.16 * strength, t);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.98);
+      src.connect(lp).connect(g).connect(this.ctx.destination);
+      src.start(t);
+      src.stop(t + 1.05);
+    }
+  }
+  const audio = new FireworkAudio();
+
+  // ---------------- 3D Stars & Victoria Harbour (维多利亚港) Skyline ----------------
+  const stars3D = [];
+  for (let i = 0; i < 240; i++) {
+    const theta = rand(-1.35, 1.35);
+    const phi = rand(0.06, 0.95);
+    const dist = rand(1800, 2600);
+    stars3D.push({
+      x: Math.sin(theta) * Math.cos(phi) * dist,
+      y: Math.sin(phi) * dist,
+      z: Math.cos(theta) * Math.cos(phi) * dist,
+      r: rand(0.7, 1.8),
+      a: rand(0.22, 0.78),
+      phase: rand(0, Math.PI * 2),
+    });
+  }
+
+  const harbourZ = 1080;
+
+  // Dense Hong Kong Island waterfront towers (excluding landmark hero slots)
+  const hkBuildings = [];
+  for (let x = -1180; x <= 1180; x += 48) {
+    // Keep narrow visual gaps around Two IFC (-290), BOC (-15), Central Plaza (185), HKCEC (345)
+    if (Math.abs(x - (-290)) < 36 || Math.abs(x - (-15)) < 40 || Math.abs(x - 185) < 34 || Math.abs(x - 345) < 52) continue;
+    const h = rand(58, 225);
+    const w = rand(28, 46);
+    const z = harbourZ + rand(-30, 120);
+    const accentPool = ['110, 228, 255', '255, 198, 120', '255, 122, 190', '165, 175, 255', '225, 240, 255'];
+    const accent = accentPool[randInt(0, accentPool.length - 1)];
+    const rows = Math.floor((h - 14) / 14);
+    const wins = [];
+    for (let r = 1; r <= rows; r++) {
+      for (let c = 0; c < 3; c++) {
+        if (Math.random() < 0.56) {
+          wins.push({ dx: (c - 1) * (w * 0.28), y: r * 14, a: rand(0.28, 0.78), col: Math.random() < 0.7 ? '255, 228, 178' : accent });
+        }
+      }
+    }
+    hkBuildings.push({ x, w, h, z, accent, wins });
+  }
+
+  // Victoria Peak mountain ridge behind the skyline
+  const peakRidge = [];
+  for (let i = 0; i <= 36; i++) {
+    const u = i / 36;
+    const x = -1500 + u * 3000;
+    const peak = Math.exp(-Math.pow((x + 360) / 520, 2)) * 210
+      + Math.exp(-Math.pow((x - 480) / 620, 2)) * 165
+      + Math.sin(u * 14) * 18;
+    peakRidge.push({ x, y: Math.max(40, 55 + peak), z: harbourZ + 280 });
+  }
+
+  // Waterfront promenade neon lamps along y = 8
+  const promenadeLights = [];
+  for (let x = -1200; x <= 1200; x += 36) {
+    promenadeLights.push({
+      x, y: 8, z: harbourZ - 42,
+      col: Math.abs(x) % 72 === 0 ? '255, 220, 150' : (Math.abs(x) % 108 === 0 ? '255, 130, 195' : '115, 232, 255'),
+    });
+  }
+
+  // Subtle harbour glow clouds (Victoria Harbour cyan/magenta/gold mist)
+  const auroraNodes = [
+    { x: -520, y: 120, z: 1380, r: 460, color: '35, 175, 225' },
+    { x: -40,  y: 165, z: 1420, r: 540, color: '115, 95, 205' },
+    { x: 460,  y: 130, z: 1360, r: 460, color: '215, 115, 175' },
+  ];
+
+  // Helper: draw 3D polyline
+  function stroke3DPoly(pts, color, width, cosY, sinY, cosP, sinP, cosR, sinR) {
+    skyCtx.strokeStyle = color;
+    skyCtx.lineWidth = width;
+    skyCtx.beginPath();
+    let started = false;
+    for (const pt of pts) {
+      const p = project3D(pt.x, pt.y, pt.z, cosY, sinY, cosP, sinP, cosR, sinR);
+      if (!p) continue;
+      if (!started) { skyCtx.moveTo(p.sx, p.sy); started = true; }
+      else skyCtx.lineTo(p.sx, p.sy);
+    }
+    if (started) skyCtx.stroke();
+  }
+
+  // ---------------- 3D Victoria Harbour Renderer ----------------
+  // Photorealistic Hong Kong Victoria Harbour Night Panorama (generated, synced to 3D FPV parallax)
+  const harbourImg = new Image();
+  let harbourImgReady = false;
+  harbourImg.onload = () => { harbourImgReady = true; };
+  harbourImg.src = './victoria_harbour.jpg';
+
+  function draw3DEnvironment(tSec, cosY, sinY, cosP, sinP, cosR, sinR) {
+    skyCtx.save();
+    skyCtx.fillStyle = '#01030a';
+    skyCtx.fillRect(0, 0, W, H);
+
+    // 1. Photorealistic Victoria Harbour Panorama tracking 3D camera yaw / pitch / roll / zoom!
+    if (harbourImgReady) {
+      const imgAspect = harbourImg.naturalWidth / harbourImg.naturalHeight;
+      const viewAspect = W / H;
+      const baseScale = 1.68 + clamp((cam.z + 340) / 820, -0.18, 0.28);
+      let dw, dh;
+      if (viewAspect > imgAspect) {
+        dw = W * baseScale;
+        dh = dw / imgAspect;
+      } else {
+        dh = H * baseScale;
+        dw = dh * imgAspect;
+      }
+      const panX = -cam.yaw * W * 0.56 - cam.x * 0.22;
+      const panY = (cam.pitch - 0.14) * H * 0.72 + (cam.y - 145) * 0.32;
+
+      skyCtx.save();
+      skyCtx.translate(W * 0.5 + panX + cam.shakeX * 0.45, H * 0.5 + panY + cam.shakeY * 0.45);
+      skyCtx.rotate(cam.roll * 0.85);
+      skyCtx.drawImage(harbourImg, -dw * 0.5, -dh * 0.52, dw, dh);
+      skyCtx.restore();
+    }
+
+    // 2. Subtle dark vignette at very top for maximum firework & calligraphy contrast
+    const topVignette = skyCtx.createLinearGradient(0, 0, 0, H * 0.52);
+    topVignette.addColorStop(0, 'rgba(1, 3, 10, 0.42)');
+    topVignette.addColorStop(1, 'rgba(1, 3, 10, 0)');
+    skyCtx.fillStyle = topVignette;
+    skyCtx.fillRect(0, 0, W, H * 0.52);
+
+    // 3. Subtle twinkling 3D stars drifting with real camera parallax
+    skyCtx.globalCompositeOperation = 'lighter';
+    for (const s of stars3D) {
+      const p = project3D(s.x, s.y, s.z, cosY, sinY, cosP, sinP, cosR, sinR);
+      if (!p || p.sx < -20 || p.sx > W + 20 || p.sy < -20 || p.sy > H * 0.68) continue;
+      const tw = 0.58 + 0.42 * Math.sin(tSec * 1.9 + s.phase);
+      skyCtx.fillStyle = `rgba(225, 240, 255, ${(s.a * tw * 0.72).toFixed(3)})`;
+      skyCtx.beginPath();
+      skyCtx.arc(p.sx, p.sy, s.r, 0, Math.PI * 2);
+      skyCtx.fill();
+    }
+
+    // 4. Symphony of Lights subtle sweeping rooftop laser beams above Hong Kong Island
+    const laserOrigins = [
+      { x: -290, y: 120, z: harbourZ, col: '110, 238, 255', phase: 0.0 },
+      { x: -15,  y: 110, z: harbourZ, col: '215, 240, 255', phase: 1.8 },
+      { x: 185,  y: 125, z: harbourZ, col: '255, 212, 130', phase: 3.1 },
+      { x: 360,  y: 95,  z: harbourZ, col: '255, 128, 200', phase: 4.5 },
+    ];
+    for (const lz of laserOrigins) {
+      const sweep = Math.sin(tSec * 0.34 + lz.phase) * 0.38;
+      const o = project3D(lz.x, lz.y, lz.z, cosY, sinY, cosP, sinP, cosR, sinR);
+      const end = project3D(lz.x + Math.sin(sweep) * 520, lz.y + 520, lz.z + 60, cosY, sinY, cosP, sinP, cosR, sinR);
+      if (o && end) {
+        const lg = skyCtx.createLinearGradient(o.sx, o.sy, end.sx, end.sy);
+        lg.addColorStop(0, `rgba(${lz.col}, 0.14)`);
+        lg.addColorStop(0.6, `rgba(${lz.col}, 0.04)`);
+        lg.addColorStop(1, 'rgba(0,0,0,0)');
+        skyCtx.strokeStyle = lg;
+        skyCtx.lineWidth = 4.0;
+        skyCtx.beginPath();
+        skyCtx.moveTo(o.sx, o.sy);
+        skyCtx.lineTo(end.sx, end.sy);
+        skyCtx.stroke();
+      }
+    }
+
+    // 5. Reactive ambient glow wash lighting up sky & water when fireworks burst
+    if (skylineFlash > 0.01) {
+      skyCtx.fillStyle = `rgba(${skylineFlashColor}, ${(skylineFlash * 0.12).toFixed(3)})`;
+      skyCtx.fillRect(0, 0, W, H);
+    }
+
+    skyCtx.restore();
+  }
+
+  // ---------------- 3D Firework Entities ----------------
+  const rockets = [];
+  const particles = [];
+  const blooms = [];
+  const smokeClouds = [];
+  const heartRings = [];
+  let skylineFlash = 0;
+  let skylineFlashColor = '255, 224, 178';
+
+  const PALETTES = {
+    crimson: { outer: '255, 72, 118', inner: '255, 232, 240', glow: '255, 80, 128' },
+    gold: { outer: '255, 206, 118', inner: '255, 246, 220', glow: '255, 192, 102' },
+    rose: { outer: '255, 128, 218', inner: '255, 240, 252', glow: '255, 105, 208' },
+    cyan: { outer: '108, 238, 255', inner: '238, 255, 255', glow: '80, 222, 255' },
+    champagne: { outer: '255, 224, 178', inner: '255, 250, 242', glow: '255, 210, 160' },
+    violet: { outer: '204, 148, 255', inner: '246, 235, 255', glow: '190, 125, 255' },
+  };
+
+  function pickPalette(type) {
+    if (type === 'heart') return PALETTES.rose;
+    if (type === 'planet') return PALETTES.cyan;
+    if (type === 'willow') return PALETTES.gold;
+    const list = [PALETTES.crimson, PALETTES.gold, PALETTES.rose, PALETTES.cyan, PALETTES.champagne, PALETTES.violet];
+    return list[randInt(0, list.length - 1)];
+  }
+
+  class Rocket3D {
+    constructor(sx, sz, tx, ty, tz, type = 'chrysanthemum', scale = 1) {
+      this.x = sx;
+      this.y = 6;
+      this.z = sz;
+      this.tx = tx;
+      this.ty = ty;
+      this.tz = tz;
+      this.type = type;
+      this.palette = pickPalette(type);
+      this.scale = scale;
+
+      const dur = rand(0.55, 0.88);
+      this.maxAge = dur;
+      this.age = 0;
+      this.vx = (tx - sx) / dur;
+      this.vy = (ty - this.y + 0.5 * 140 * dur * dur) / dur;
+      this.vz = (tz - sz) / dur;
+      this.trail = [];
+      audio.playLaunch();
+    }
+
+    update(dt) {
+      this.age += dt;
+      this.trail.push({ x: this.x, y: this.y, z: this.z });
+      if (this.trail.length > 10) this.trail.shift();
+
+      this.x += this.vx * dt;
+      this.y += this.vy * dt;
+      this.z += this.vz * dt;
+      this.vy -= 140 * dt;
+
+      if (Math.random() < 0.7) {
+        particles.push({
+          x: this.x + rand(-4, 4),
+          y: this.y + rand(-4, 4),
+          z: this.z + rand(-4, 4),
+          vx: rand(-25, 25),
+          vy: rand(-60, -15),
+          vz: rand(-25, 25),
+          size: rand(1.6, 2.8),
+          color: '255, 240, 210',
+          alpha: 0.75,
+          life: 0,
+          maxLife: rand(0.18, 0.34),
+          drag: 0.94,
+          gravity: 110,
+          twinkle: false,
+        });
+      }
+
+      if (this.age >= this.maxAge) {
+        explode3D(this.x, this.y, this.z, this.type, this.palette, this.scale);
+        return false;
+      }
+      return true;
+    }
+  }
+
+  function addSmokeCloud3D(x, y, z, color, scale = 1, puffs = 4) {
+    for (let i = 0; i < puffs; i++) {
+      smokeClouds.push({
+        x: x + rand(-70, 70) * scale,
+        y: y + rand(-40, 50) * scale,
+        z: z + rand(-60, 60) * scale,
+        vx: rand(-12, 12),
+        vy: rand(14, 34),
+        vz: rand(-10, 10),
+        radius: rand(140, 230) * scale,
+        color,
+        alpha: rand(0.04, 0.075),
+        life: 0,
+        maxLife: rand(3.2, 4.8),
+      });
+    }
+  }
+
+  function addBloom3D(x, y, z, radius, color, alpha = 0.48, maxLife = 0.72) {
+    // Soft restrained outer glow (prevents harsh additive overexposure)
+    blooms.push({ x, y, z, radius: radius * 0.82, color, alpha: alpha * 0.42, life: 0, maxLife });
+    // Subtle crisp core sparkle on burst (no blinding white flash)
+    blooms.push({ x, y, z, radius: radius * 0.22, color: '255, 248, 236', alpha: Math.min(0.26, alpha * 0.52), life: 0, maxLife: 0.14 });
+  }
+
+  function explode3D(x, y, z, type, palette, scale = 1) {
+    addShake(type === 'text2027' ? 11 : (type === 'heart' || type === 'planet' ? 7 : 4.5) * scale);
+    audio.playBurst(scale);
+    skylineFlash = Math.min(0.65, skylineFlash + (type === 'text2027' ? 0.52 : 0.22 * scale));
+    skylineFlashColor = palette.glow;
+    // Add lit drifting smoke cloud for authentic atmospheric scattering
+    addSmokeCloud3D(x, y, z, palette.glow, scale, type === 'text2027' ? 5 : 3);
+
+    if (type === 'heart') {
+      spawnHeart3D(x, y, z, palette, scale);
+    } else if (type === 'planet') {
+      spawnPlanet3D(x, y, z, palette, scale);
+    } else if (type === 'willow') {
+      spawnWillow3D(x, y, z, palette, scale);
+    } else if (type === 'text2027') {
+      spawnText3D('2027', x, y, z, scale);
+    } else {
+      spawnChrysanthemum3D(x, y, z, palette, scale);
+    }
+  }
+
+  // 1. 3D Spherical Double-Ring Chrysanthemum
+  function spawnChrysanthemum3D(x, y, z, palette = PALETTES.crimson, scale = 1) {
+    addBloom3D(x, y, z, 360 * scale, palette.glow, 0.56, 0.75);
+    const outer = Math.floor(135 * scale);
+    for (let i = 0; i < outer; i++) {
+      // Uniform sphere direction
+      const u = Math.random();
+      const v = Math.random();
+      const theta = 2 * Math.PI * u;
+      const phi = Math.acos(2 * v - 1);
+      const spd = rand(210, 290) * scale;
+      particles.push({
+        x, y, z,
+        vx: Math.sin(phi) * Math.cos(theta) * spd,
+        vy: Math.cos(phi) * spd,
+        vz: Math.sin(phi) * Math.sin(theta) * spd,
+        size: rand(2.2, 3.8),
+        color: palette.outer,
+        alpha: 1,
+        life: 0,
+        maxLife: rand(1.25, 2.05),
+        drag: 0.968,
+        gravity: 118,
+        twinkle: Math.random() < 0.35,
+        trail: [],
+      });
+    }
+    const inner = Math.floor(72 * scale);
+    for (let i = 0; i < inner; i++) {
+      const u = Math.random();
+      const v = Math.random();
+      const theta = 2 * Math.PI * u;
+      const phi = Math.acos(2 * v - 1);
+      const spd = rand(70, 148) * scale;
+      particles.push({
+        x, y, z,
+        vx: Math.sin(phi) * Math.cos(theta) * spd,
+        vy: Math.cos(phi) * spd,
+        vz: Math.sin(phi) * Math.sin(theta) * spd,
+        size: rand(2.0, 3.4),
+        color: palette.inner,
+        alpha: 1,
+        life: 0,
+        maxLife: rand(1.0, 1.55),
+        drag: 0.96,
+        gravity: 82,
+        twinkle: true,
+      });
+    }
+  }
+
+  // 2. 3D Golden Willow
+  function spawnWillow3D(x, y, z, palette = PALETTES.gold, scale = 1) {
+    addBloom3D(x, y, z, 320 * scale, palette.glow, 0.45, 0.8);
+    const count = Math.floor(110 * scale);
+    for (let i = 0; i < count; i++) {
+      const theta = Math.random() * Math.PI * 2;
+      const phi = Math.acos(2 * Math.random() - 1);
+      const spd = rand(120, 260) * scale;
+      particles.push({
+        x, y, z,
+        vx: Math.sin(phi) * Math.cos(theta) * spd,
+        vy: Math.cos(phi) * spd + 35,
+        vz: Math.sin(phi) * Math.sin(theta) * spd,
+        size: rand(1.8, 3.0),
+        color: Math.random() < 0.72 ? palette.outer : palette.inner,
+        alpha: 1,
+        life: 0,
+        maxLife: rand(1.75, 2.75),
+        drag: 0.976,
+        gravity: 158,
+        twinkle: true,
+        trail: [],
+      });
+    }
+  }
+
+  // 3. 3D Saturn Planet with Tilted Elliptical Ring
+  function spawnPlanet3D(x, y, z, palette = PALETTES.cyan, scale = 1) {
+    addBloom3D(x, y, z, 380 * scale, palette.glow, 0.52, 0.8);
+    const core = Math.floor(78 * scale);
+    for (let i = 0; i < core; i++) {
+      const theta = Math.random() * Math.PI * 2;
+      const phi = Math.acos(2 * Math.random() - 1);
+      const spd = Math.cbrt(Math.random()) * 115 * scale;
+      particles.push({
+        x, y, z,
+        vx: Math.sin(phi) * Math.cos(theta) * spd,
+        vy: Math.cos(phi) * spd,
+        vz: Math.sin(phi) * Math.sin(theta) * spd,
+        size: rand(2.2, 3.8),
+        color: i % 3 === 0 ? '255, 255, 255' : '180, 248, 255',
+        alpha: 1,
+        life: 0,
+        maxLife: rand(1.4, 2.05),
+        drag: 0.96,
+        gravity: 22,
+        twinkle: true,
+      });
+    }
+    const ring = Math.floor(115 * scale);
+    const tilt = -0.34;
+    const ct = Math.cos(tilt), st = Math.sin(tilt);
+    for (let i = 0; i < ring; i++) {
+      const a = (Math.PI * 2 * i) / ring;
+      const rx = Math.cos(a) * 285 * scale;
+      const rz = Math.sin(a) * 285 * scale;
+      const ry = -rx * st;
+      particles.push({
+        x, y, z,
+        vx: rx * ct + rand(-10, 10),
+        vy: ry + rand(-10, 10),
+        vz: rz * 0.48 + rand(-10, 10),
+        size: rand(2.4, 4.0),
+        color: i % 4 === 0 ? '255, 255, 255' : palette.outer,
+        alpha: 1,
+        life: 0,
+        maxLife: rand(1.55, 2.25),
+        drag: 0.963,
+        gravity: 12,
+        twinkle: Math.random() < 0.4,
+      });
+    }
+  }
+
+  // 4. 3D Luminous Parametric Heart
+  function spawnHeart3D(x, y, z, palette = PALETTES.rose, scale = 1) {
+    addBloom3D(x, y, z, 400 * scale, palette.glow, 0.58, 0.9);
+    // Outer pink halo sphere
+    for (let i = 0; i < 82; i++) {
+      const theta = Math.random() * Math.PI * 2;
+      const phi = Math.acos(2 * Math.random() - 1);
+      const spd = rand(165, 250) * scale;
+      particles.push({
+        x, y, z,
+        vx: Math.sin(phi) * Math.cos(theta) * spd,
+        vy: Math.cos(phi) * spd,
+        vz: Math.sin(phi) * Math.sin(theta) * spd,
+        size: rand(1.8, 3.2),
+        color: '255, 130, 212',
+        alpha: 0.92,
+        life: 0,
+        maxLife: rand(1.25, 1.85),
+        drag: 0.968,
+        gravity: 65,
+        twinkle: true,
+      });
+    }
+    // Crisp heart outline
+    const heartPts = Math.floor(118 * scale);
+    for (let i = 0; i < heartPts; i++) {
+      const t = (Math.PI * 2 * i) / heartPts;
+      const hx = 16 * Math.pow(Math.sin(t), 3) * 11.5 * scale;
+      const hy = (13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) * 11.5 * scale;
+      particles.push({
+        x, y, z,
+        vx: hx + rand(-6, 6),
+        vy: hy + rand(-6, 6),
+        vz: rand(-18, 18),
+        size: rand(3.0, 4.8),
+        color: i % 3 === 0 ? '255, 245, 252' : '255, 126, 224',
+        alpha: 1,
+        life: 0,
+        maxLife: rand(1.8, 2.55),
+        drag: 0.962,
+        gravity: 16,
+        twinkle: true,
+      });
+    }
+  }
+
+  // 5. 3D Multi-line Chinese Firework Particle Text ("洪玉婷\n元旦快乐")
+  function spawnText3D(text = '洪玉婷\n元旦快乐', cx = 0, cy = 280, cz = 780, scale = 1) {
+    addBloom3D(cx, cy, cz, 720 * scale, '255, 224, 178', 0.44, 2.0);
+
+    const lines = String(text).split('\n');
+    const isMulti = lines.length > 1;
+    const off = document.createElement('canvas');
+    const ow = isMulti ? 760 : 640;
+    const oh = isMulti ? 380 : 240;
+    off.width = ow; off.height = oh;
+    const octx = off.getContext('2d');
+    octx.fillStyle = '#fff';
+    octx.textAlign = 'center';
+    octx.textBaseline = 'middle';
+    const fontSize = isMulti ? 142 : 188;
+    octx.font = `900 ${fontSize}px "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Heiti SC", sans-serif`;
+    if (isMulti) {
+      lines.forEach((line, idx) => {
+        const ly = (oh / (lines.length + 1)) * (idx + 1) + (idx === 0 ? -12 : 12);
+        octx.fillText(line, ow / 2, ly);
+      });
+    } else {
+      octx.fillText(lines[0], ow / 2, oh / 2);
+    }
+
+    const img = octx.getImageData(0, 0, ow, oh).data;
+    const step = isMulti ? 4 : 5;
+    const pts = [];
+    for (let py = 0; py < oh; py += step) {
+      for (let px = 0; px < ow; px += step) {
+        if (img[(py * ow + px) * 4 + 3] > 120) {
+          pts.push({
+            x: cx + (px - ow / 2) * (isMulti ? 1.18 : 1.48) * scale,
+            y: cy + (oh / 2 - py) * (isMulti ? 1.18 : 1.48) * scale,
+            z: cz + rand(-18, 18),
+          });
+        }
+      }
+    }
+    const maxPts = Math.min(pts.length, isMulti ? 1450 : 820);
+    const stride = pts.length / maxPts;
+    for (let i = 0; i < maxPts; i++) {
+      const p = pts[Math.floor(i * stride)];
+      const randA = Math.random();
+      const ang = Math.atan2(p.y - cy, p.x - cx);
+      particles.push({
+        // Start tightly inside the exploding firework core, then morph outward into characters!
+        x: cx + Math.cos(ang) * rand(8, 36),
+        y: cy + Math.sin(ang) * rand(8, 36),
+        z: cz + rand(-12, 12),
+        tx: p.x,
+        ty: p.y,
+        tz: p.z,
+        morph: true,
+        morphHold: 2.85,
+        vx: Math.cos(ang) * rand(40, 120),
+        vy: Math.sin(ang) * rand(40, 120),
+        vz: rand(-30, 30),
+        size: rand(2.3, 3.8),
+        color: randA < 0.62 ? '255, 248, 238' : (randA < 0.84 ? '255, 214, 152' : '255, 192, 222'),
+        alpha: 1,
+        life: 0,
+        maxLife: rand(4.2, 5.2),
+        drag: 0.94,
+        gravity: 30,
+        twinkle: true,
+      });
+    }
+    // Surrounding celebratory burst
+    for (let i = 0; i < 96; i++) {
+      const theta = Math.random() * Math.PI * 2;
+      const phi = Math.acos(2 * Math.random() - 1);
+      const spd = rand(220, 480) * scale;
+      particles.push({
+        x: cx, y: cy, z: cz,
+        vx: Math.sin(phi) * Math.cos(theta) * spd,
+        vy: Math.cos(phi) * spd,
+        vz: Math.sin(phi) * Math.sin(theta) * spd,
+        size: rand(1.6, 2.8),
+        color: Math.random() < 0.55 ? '255, 232, 190' : '255, 255, 255',
+        alpha: 0.88,
+        life: 0,
+        maxLife: rand(1.6, 2.8),
+        drag: 0.968,
+        gravity: 88,
+        twinkle: true,
+      });
+    }
+  }
+
+  function spawnHeartHalo3D(cx = 0, cy = 220, cz = 740, scale = 1, duration = 2.0) {
+    heartRings.push({ cx, cy, cz, scale, life: 0, maxLife: duration, count: 64 });
+  }
+
+  // Convert camera-view coordinates (lat, up, dist) to world coordinates using
+  // EITHER the live camera pose (default, tracks mouse/finger too!) OR a future FPV pose
+  function camToWorld(lat, up, dist, pose = cam) {
+    const cosY = Math.cos(pose.yaw), sinY = Math.sin(pose.yaw);
+    const cosP = Math.cos(pose.pitch), sinP = Math.sin(pose.pitch);
+    const y1 = up * cosP + dist * sinP;
+    const z1 = -up * sinP + dist * cosP;
+    return {
+      x: pose.x + lat * cosY + z1 * sinY,
+      y: Math.max(120, pose.y + y1),
+      z: pose.z - lat * sinY + z1 * cosY,
+    };
+  }
+
+  function launchFromLiveCam(lat, up, dist, type = 'chrysanthemum', scale = 1) {
+    const p = camToWorld(lat, up, dist, cam);
+    launchRocket3D(p.x, p.y, p.z, type, scale);
+  }
+
+  function launchRocket3D(tx = null, ty = null, tz = null, type = 'chrysanthemum', scale = 1) {
+    if (tx === null || ty === null || tz === null) {
+      const p = camToWorld(rand(-320, 320), rand(30, 180), rand(620, 920), cam);
+      tx = p.x; ty = p.y; tz = p.z;
+    }
+    const startX = tx + rand(-120, 120);
+    const startZ = tz + rand(-60, 60);
+    rockets.push(new Rocket3D(startX, startZ, tx, ty, tz, type, scale));
+  }
+
+  function triggerSalvo3D() {
+    const types = ['chrysanthemum', 'willow', 'heart', 'planet'];
+    const lats = [-330, -110, 110, 330];
+    lats.forEach((lat, i) => {
+      setTimeout(() => {
+        launchFromLiveCam(
+          lat + rand(-40, 40),
+          rand(50, 165),
+          rand(640, 880),
+          types[i % types.length],
+          rand(0.95, 1.2)
+        );
+      }, i * 95);
+    });
+  }
+
+  // ---------------- Transparent Glass Blessing / Memory Cards ----------------
+  function makeArtisticMemoryCard(title, sub, palette) {
+    const c = document.createElement('canvas');
+    c.width = 480; c.height = 640;
+    const ctx = c.getContext('2d');
+    // Keep canvas background fully transparent so Victoria Harbour fireworks shine right through!
+    ctx.clearRect(0, 0, c.width, c.height);
+
+    // Subtle translucent tinted halo mist behind the blessing text
+    const halo = ctx.createRadialGradient(240, 285, 12, 240, 285, 210);
+    halo.addColorStop(0, 'rgba(255, 232, 240, 0.14)');
+    halo.addColorStop(0.55, 'rgba(255, 200, 220, 0.05)');
+    halo.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    ctx.fillStyle = halo;
+    ctx.fillRect(0, 0, c.width, c.height);
+
+    // Delicate glowing hairline border
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.34)';
+    ctx.lineWidth = 1.6;
+    ctx.strokeRect(24, 24, c.width - 48, c.height - 48);
+
+    // Subtle translucent bokeh sparkles
+    for (let i = 0; i < 10; i++) {
+      const bx = rand(40, 440), by = rand(40, 600), br = rand(18, 56);
+      const bg = ctx.createRadialGradient(bx, by, 0, bx, by, br);
+      bg.addColorStop(0, 'rgba(255, 255, 255, 0.10)');
+      bg.addColorStop(1, 'rgba(255, 255, 255, 0)');
+      ctx.fillStyle = bg;
+      ctx.beginPath();
+      ctx.arc(bx, by, br, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Crisp luminous blessing headline + English subtitle
+    ctx.shadowColor = 'rgba(0, 0, 0, 0.65)';
+    ctx.shadowBlur = 16;
+    ctx.fillStyle = 'rgba(255, 252, 248, 0.96)';
+    ctx.textAlign = 'center';
+    ctx.font = '600 44px "Songti SC", "STSong", "Noto Serif SC", Georgia, serif';
+    ctx.fillText(title, 240, 320);
+
+    ctx.shadowBlur = 10;
+    ctx.fillStyle = 'rgba(255, 238, 224, 0.82)';
+    ctx.font = '400 15px -apple-system, BlinkMacSystemFont, sans-serif';
+    ctx.fillText(sub, 240, 378);
+    ctx.shadowBlur = 0;
+
+    // Minimalist horizontal accent lines
+    ctx.strokeStyle = 'rgba(255, 236, 200, 0.42)';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(175, 260); ctx.lineTo(305, 260);
+    ctx.moveTo(175, 412); ctx.lineTo(305, 412);
+    ctx.stroke();
+
+    return c.toDataURL('image/png');
+  }
+
+  let memoryPhotos = [
+    { src: makeArtisticMemoryCard('岁岁平安', 'PEACE IN EVERY YEAR', ['#3a2510', '#1e1612', '#09090f']), caption: '2026 → 2027 · 01 / 12' },
+    { src: makeArtisticMemoryCard('常有欢喜', 'MOMENTS OF QUIET JOY', ['#3a221a', '#211412', '#09090f']), caption: '2026 → 2027 · 02 / 12' },
+    { src: makeArtisticMemoryCard('笑口常开', 'KEEP THAT BRIGHT SMILE', ['#3d2b12', '#221a10', '#09090f']), caption: '2026 → 2027 · 03 / 12' },
+    { src: makeArtisticMemoryCard('如愿以偿', 'EVERY WISH FULFILLED', ['#122b36', '#0e1b24', '#09090f']), caption: '2026 → 2027 · 04 / 12' },
+    { src: makeArtisticMemoryCard('万事顺遂', 'MAY EVERYTHING GO WELL', ['#2e241d', '#1c1614', '#09090f']), caption: '2026 → 2027 · 05 / 12' },
+    { src: makeArtisticMemoryCard('所遇皆温柔', 'ALL GOOD THINGS', ['#3a1d28', '#22121a', '#09090f']), caption: '2026 → 2027 · 06 / 12' },
+    { src: makeArtisticMemoryCard('奔赴山海', 'TO NEW HORIZONS', ['#172342', '#11182c', '#09090f']), caption: '2026 → 2027 · 07 / 12' },
+    { src: makeArtisticMemoryCard('前路灿烂', 'MAY YOUR ROAD SHINE', ['#3b2c10', '#20180e', '#09090f']), caption: '2026 → 2027 · 08 / 12' },
+    { src: makeArtisticMemoryCard('好事常伴', 'GOOD DAYS AHEAD', ['#2c1b38', '#1a1224', '#09090f']), caption: '2026 → 2027 · 09 / 12' },
+    { src: makeArtisticMemoryCard('得偿所愿', 'ALL YOU DREAMED OF', ['#10322e', '#0d1f1e', '#09090f']), caption: '2026 → 2027 · 10 / 12' },
+    { src: makeArtisticMemoryCard('来日方长', 'GOOD TIMES AHEAD', ['#3a1a28', '#211118', '#09090f']), caption: '2026 → 2027 · 11 / 12' },
+    { src: makeArtisticMemoryCard('新年快乐', 'HAPPY NEW YEAR', ['#3b290e', '#21170c', '#09090f']), caption: '2026 → 2027 · 12 / 12' },
+    { src: './photo_01.jpg', caption: '2026 → 2027' },
+  ];
+
+  // ---------------- Poetic Calligraphy Wish Overlay ----------------
+  const wishRoot = document.getElementById('wish-overlay');
+  const wishTitleEl = document.getElementById('wish-title');
+  const wishLinesEl = document.getElementById('wish-lines');
+  const wishFinaleEl = document.getElementById('wish-finale');
+
+  function buildWishChars(el, text) {
+    if (!el) return [];
+    el.textContent = '';
+    const spans = [];
+    for (const ch of text) {
+      const s = document.createElement('span');
+      s.className = 'w-ch';
+      s.textContent = ch;
+      el.appendChild(s);
+      spans.push(s);
+    }
+    return spans;
+  }
+
+  const WISH_LINES_DATA = [
+    { start: 6.2,  text: '烟火起，照人间，喜悦无边。' },
+    { start: 8.8,  text: '把旧岁遗憾留在风里，' },
+    { start: 11.2, text: '愿你眼中有光，步履从容，' },
+    { start: 13.8, text: '沿途有风景，长路有盼头，' },
+    { start: 16.4, text: '岁岁平安，年年皆胜意。' },
+  ];
+
+  const wishTitleSpans = buildWishChars(wishTitleEl, '借一场烟花，');
+  const wishLineSpans = WISH_LINES_DATA.map((cfg) => {
+    const p = document.createElement('p');
+    p.className = 'wish-line';
+    if (wishLinesEl) wishLinesEl.appendChild(p);
+    return { start: cfg.start, spans: buildWishChars(p, cfg.text) };
+  });
+  const wishFinaleSpans = buildWishChars(wishFinaleEl, '');
+  let wishDocked = false;
+
+  function resetWishOverlay() {
+    wishDocked = false;
+    if (wishTitleEl) wishTitleEl.classList.remove('is-docked');
+    wishTitleSpans.forEach((s) => s.classList.remove('is-in'));
+    wishLineSpans.forEach((l) => l.spans.forEach((s) => s.classList.remove('is-in')));
+    wishFinaleSpans.forEach((s) => s.classList.remove('is-in'));
+  }
+
+  function updateWishOverlay(tLoop) {
+    if (!wishRoot) return;
+    for (let i = 0; i < wishTitleSpans.length; i++) {
+      wishTitleSpans[i].classList.toggle('is-in', tLoop >= 0.7 + i * 0.30);
+    }
+    const shouldDock = tLoop >= 4.0;
+    if (shouldDock !== wishDocked) {
+      wishDocked = shouldDock;
+      if (wishTitleEl) wishTitleEl.classList.toggle('is-docked', shouldDock);
+    }
+    for (let l = 0; l < wishLineSpans.length; l++) {
+      const line = wishLineSpans[l];
+      for (let i = 0; i < line.spans.length; i++) {
+        line.spans[i].classList.toggle('is-in', tLoop >= line.start + i * 0.135);
+      }
+    }
+    for (let i = 0; i < wishFinaleSpans.length; i++) {
+      wishFinaleSpans[i].classList.toggle('is-in', tLoop >= 24.8 + i * 0.28);
+    }
+    wishRoot.style.opacity = tLoop >= 28.2 ? Math.max(0, 1 - (tLoop - 28.2) / 0.72).toFixed(3) : '1';
+  }
+
+  let memoryIndex = 0;
+  let memoryHideTimer = null;
+
+  function showMemoryPhoto(idx = null, durationMs = 1500) {
+    if (!memoryPhotos.length) return;
+    memoryIndex = idx !== null ? idx % memoryPhotos.length : (memoryIndex + 1) % memoryPhotos.length;
+    const item = memoryPhotos[memoryIndex];
+    const tilt = (memoryIndex % 2 === 0 ? -1 : 1) * rand(1.4, 3.2);
+    memoryCardWrap.style.setProperty('--tilt', `${tilt.toFixed(2)}deg`);
+    memoryImg.style.display = 'block';
+    memoryImg.src = item.src;
+    memoryCaption.textContent = item.caption || '';
+
+    memoryLayer.classList.remove('hidden');
+    memoryLayer.style.opacity = '1';
+    memoryCardWrap.classList.remove('visible');
+    void memoryCardWrap.offsetWidth;
+    memoryCardWrap.classList.add('visible');
+
+    spawnHeartHalo3D(0, 215, 740, 1.15, durationMs / 1000 + 0.45);
+    addBloom3D(0, 215, 760, 460, '255, 165, 220', 0.25, 0.9);
+
+    if (memoryHideTimer) clearTimeout(memoryHideTimer);
+    memoryHideTimer = setTimeout(() => {
+      memoryCardWrap.classList.remove('visible');
+      setTimeout(() => {
+        if (!memoryCardWrap.classList.contains('visible')) {
+          memoryLayer.classList.add('hidden');
+          memoryLayer.style.opacity = '';
+        }
+      }, 420);
+    }, durationMs);
+  }
+
+  function hideMemoryPhoto() {
+    if (memoryHideTimer) clearTimeout(memoryHideTimer);
+    memoryCardWrap.classList.remove('visible');
+    memoryLayer.classList.add('hidden');
+    memoryLayer.style.opacity = '';
+  }
+
+  // Handle custom photo uploads instantly with URL.createObjectURL (zero silent FileReader errors)
+  function applyUploadedFiles(fileList) {
+    const files = Array.from(fileList || []).filter((f) => f && f.size > 0);
+    if (!files.length) return;
+    const heicOnly = files.every((f) => /\.heic$/i.test(f.name) || f.type === 'image/heic');
+    if (heicOnly) {
+      handStatus.textContent = 'Chrome不支持HEIC，请转JPG/PNG';
+      return;
+    }
+    const items = files
+      .filter((f) => !/\.heic$/i.test(f.name))
+      .map((file) => ({
+        src: URL.createObjectURL(file),
+        caption: file.name.replace(/\.[^.]+$/, ''),
+      }));
+    if (!items.length) return;
+    memoryPhotos = items;
+    memoryIndex = 0;
+    if (handStatus) handStatus.textContent = `已加载 ${items.length} 张照片`;
+    showMemoryPhoto(0, 3200);
+    setCaption('属于我们的回忆', 'Our shared memories');
+  }
+
+  if (photoInput) {
+    photoInput.addEventListener('change', (e) => {
+      applyUploadedFiles(e.target.files);
+      e.target.value = '';
+    });
+  }
+
+  // Also allow drag-and-drop image files straight onto the fireworks stage
+  stage.addEventListener('dragover', (e) => { e.preventDefault(); });
+  stage.addEventListener('drop', (e) => {
+    e.preventDefault();
+    if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length) {
+      applyUploadedFiles(e.dataTransfer.files);
+    }
+  });
+
+  // ---------------- Bilingual Lyric Timeline ----------------
+  let currentZh = '';
+  function setCaption(zh, en) {
+    if (currentZh === zh) return;
+    currentZh = zh;
+    captionBox.classList.add('fading');
+    setTimeout(() => {
+      captionZh.textContent = zh;
+      captionEn.textContent = en;
+      captionBox.classList.remove('fading');
+    }, 200);
+  }
+
+  let showTime = 0;
+  let fired = new Set();
+
+  // Place a firework directly inside the camera's exact view frame (tracks live cam movement!)
+  function launchRelativeToCam(beatT, dist, lat, up, type = 'chrysanthemum', scale = 1) {
+    // Blend live camera pose with beatT path so fireworks stay locked in view even when steering!
+    const pose = sampleFPVPath(beatT);
+    const blended = {
+      x: (cam.x + pose.x) * 0.5,
+      y: (cam.y + pose.y) * 0.5,
+      z: (cam.z + pose.z) * 0.5,
+      yaw: cam.yaw,
+      pitch: cam.pitch,
+    };
+    const w = camToWorld(lat, up, dist, blended);
+    launchRocket3D(w.x, w.y, w.z, type, scale);
+  }
+
+  // Secondary "假消散 -> 满屏金雨" mini chrysanthemum cluster (`小千輪`) tracking live camera view
+  function spawnSecondaryGoldRain() {
+    const clusters = 14;
+    for (let c = 0; c < clusters; c++) {
+      const delay = rand(0, 1250);
+      const lat = rand(-440, 440);
+      const up = rand(-60, 210);
+      const dist = rand(660, 920);
+      setTimeout(() => {
+        const w = camToWorld(lat, up, dist, cam);
+        const cx = w.x, cy = w.y, cz = w.z;
+        const sc = rand(0.42, 0.72);
+        addBloom3D(cx, cy, cz, 190 * sc, '255, 206, 118', 0.42, 0.55);
+        addSmokeCloud3D(cx, cy, cz, '255, 198, 108', sc * 0.8, 1);
+        for (let i = 0; i < 34; i++) {
+          const theta = Math.random() * Math.PI * 2;
+          const phi = Math.acos(2 * Math.random() - 1);
+          const spd = rand(95, 185) * sc;
+          particles.push({
+            x: cx, y: cy, z: cz,
+            vx: Math.sin(phi) * Math.cos(theta) * spd,
+            vy: Math.cos(phi) * spd,
+            vz: Math.sin(phi) * Math.sin(theta) * spd,
+            size: rand(1.6, 2.8),
+            color: i % 3 === 0 ? '255, 248, 224' : '255, 204, 112',
+            alpha: 0.95,
+            life: 0,
+            maxLife: rand(1.3, 2.1),
+            drag: 0.968,
+            gravity: 112,
+            twinkle: true,
+            trail: [],
+          });
+        }
+      }, delay);
+    }
+    // Wide curtain of warm falling gold ash-bed embers right across the live viewport
+    for (let i = 0; i < 160; i++) {
+      const w = camToWorld(rand(-560, 560), rand(-90, 280), rand(620, 980), cam);
+      particles.push({
+        x: w.x, y: w.y, z: w.z,
+        vx: rand(-26, 26),
+        vy: rand(-20, 45),
+        vz: rand(-18, 18),
+        size: rand(1.3, 2.5),
+        color: Math.random() < 0.5 ? '255, 232, 178' : '255, 196, 98',
+        alpha: rand(0.55, 0.95),
+        life: 0,
+        maxLife: rand(2.2, 3.4),
+        drag: 0.985,
+        gravity: 88,
+        twinkle: true,
+      });
+    }
+  }
+
+  // Subtle FOV kick when flying directly through a firework ring!
+  // (fovSurge is hoisted above near LOOP_DURATION)
+
+  // Spawn an unmistakable FPV "Fly-Through Portal" firework right ahead of the lens:
+  // Sparks expand radially AND rush past the camera toward the viewer with soft bokeh!
+  function spawnFlyThrough(outerColor = '255, 206, 118', innerColor = '255, 248, 224', scale = 1) {
+    fovSurge = Math.min(95, fovSurge + 68);
+    addShake(4.2);
+    audio.playBurst(0.85);
+
+    const center = camToWorld(0, 12, 340, cam);
+    // Gentle tinted glow (never blinding white!)
+    blooms.push({ x: center.x, y: center.y, z: center.z, radius: 240 * scale, color: outerColor, alpha: 0.22, life: 0, maxLife: 0.55 });
+    addSmokeCloud3D(center.x, center.y, center.z, outerColor, 0.75 * scale, 2);
+
+    // Camera backward rush vector (world space)
+    const cosY = Math.cos(cam.yaw), sinY = Math.sin(cam.yaw);
+    const cosP = Math.cos(cam.pitch), sinP = Math.sin(cam.pitch);
+    const backX = -sinY * cosP;
+    const backY = -sinP;
+    const backZ = -cosY * cosP;
+    const rightX = cosY;
+    const rightZ = -sinY;
+
+    // Expanding outer ring rushing past camera corners
+    const count = Math.floor(110 * scale);
+    for (let i = 0; i < count; i++) {
+      const a = (Math.PI * 2 * i) / count + rand(-0.04, 0.04);
+      const radial = rand(115, 240) * scale;
+      const rush = rand(210, 390);
+      const cx = Math.cos(a);
+      const sy = Math.sin(a);
+      particles.push({
+        x: center.x + rightX * cx * 28,
+        y: center.y + sy * 28,
+        z: center.z + rightZ * cx * 28,
+        vx: rightX * cx * radial + backX * rush,
+        vy: sy * radial + backY * rush,
+        vz: rightZ * cx * radial + backZ * rush,
+        size: rand(2.2, 3.8),
+        color: i % 3 === 0 ? innerColor : outerColor,
+        alpha: 0.95,
+        life: 0,
+        maxLife: rand(1.15, 1.85),
+        drag: 0.985,
+        gravity: 32,
+        twinkle: true,
+        trail: [],
+      });
+    }
+    // Inner scattered depth sparks flying straight past the edges of the lens
+    for (let i = 0; i < 42; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const radial = rand(55, 175) * scale;
+      const rush = rand(260, 440);
+      const cx = Math.cos(a), sy = Math.sin(a);
+      particles.push({
+        x: center.x,
+        y: center.y,
+        z: center.z + rand(-60, 60),
+        vx: rightX * cx * radial + backX * rush,
+        vy: sy * radial + backY * rush,
+        vz: rightZ * cx * radial + backZ * rush,
+        size: rand(1.8, 3.2),
+        color: innerColor,
+        alpha: 0.9,
+        life: 0,
+        maxLife: rand(0.95, 1.55),
+        drag: 0.982,
+        gravity: 18,
+        twinkle: true,
+        trail: [],
+      });
+    }
+  }
+
+  // Camera-relative choreographed cues continuously tracking the FPV drone!
+  const TIMELINE = [
+    { t: 0.3,  fn: () => { setCaption('跨年的烟火', "New Year's fireworks"); launchFromLiveCam(-180, 120, 680, 'chrysanthemum', 1.18); launchFromLiveCam(200, 100, 760, 'willow', 0.98); } },
+    { t: 1.4,  fn: () => { launchFromLiveCam(10, 150, 740, 'chrysanthemum', 1.05); } },
+    { t: 2.4,  fn: () => { spawnFlyThrough('255, 206, 118', '255, 248, 224', 1.15); } }, // Fly-through #1: Golden Crown!
+    { t: 3.8,  fn: () => { setCaption('绽放天空', 'Blooming in the sky'); launchFromLiveCam(-220, 110, 680, 'planet', 1.15); launchFromLiveCam(160, 95, 660, 'heart', 1.2); } },
+    { t: 6.2,  fn: () => { spawnFlyThrough('108, 238, 255', '238, 255, 255', 1.12); } }, // Fly-through #2: Cyan Ring Gate!
+    { t: 7.4,  fn: () => { launchFromLiveCam(50, 80, 620, 'willow', 1.2); } },
+    { t: 9.0,  fn: () => { setCaption('我想起我们 最快乐时的笑容', 'I think of us, the smile of our happiest moment'); launchFromLiveCam(-185, 115, 700, 'heart', 1.14); launchFromLiveCam(215, 105, 740, 'chrysanthemum', 1.08); } },
+    { t: 10.6, fn: () => { spawnFlyThrough('255, 86, 134', '255, 232, 242', 1.18); } }, // Fly-through #3: Crimson & Gold Tunnel!
+    { t: 12.6, fn: () => { launchFromLiveCam(-190, 130, 800, 'willow', 1.1); launchFromLiveCam(190, 130, 800, 'willow', 1.1); } },
+    { t: 13.8, fn: () => { setCaption('我曾经走过多遥远的路', 'How far I once walked'); showMemoryPhoto(0, 680); launchFromLiveCam(-370, 80, 760, 'chrysanthemum', 0.68); } },
+    { t: 14.5, fn: () => { showMemoryPhoto(1, 680); } },
+    { t: 15.2, fn: () => { showMemoryPhoto(2, 680); launchFromLiveCam(370, 95, 780, 'willow', 0.66); } },
+    { t: 15.9, fn: () => { showMemoryPhoto(3, 680); } },
+    { t: 16.6, fn: () => { showMemoryPhoto(4, 680); launchFromLiveCam(-355, 110, 750, 'heart', 0.66); } },
+    { t: 17.3, fn: () => { showMemoryPhoto(5, 680); } },
+    { t: 18.0, fn: () => { showMemoryPhoto(6, 680); launchFromLiveCam(365, 85, 770, 'chrysanthemum', 0.68); } },
+    { t: 18.7, fn: () => { showMemoryPhoto(7, 680); } },
+    { t: 19.4, fn: () => { showMemoryPhoto(8, 680); launchFromLiveCam(-360, 90, 760, 'planet', 0.64); } },
+    { t: 20.1, fn: () => { showMemoryPhoto(9, 680); } },
+    { t: 20.8, fn: () => { showMemoryPhoto(10, 680); launchFromLiveCam(360, 100, 750, 'willow', 0.68); } },
+    { t: 21.5, fn: () => { showMemoryPhoto(11, 700); } },
+    { t: 22.3, fn: () => { showMemoryPhoto(12, 1250); } }, // Your photo as the final lingering card!
+    { t: 23.7, fn: () => { hideMemoryPhoto(); spawnFlyThrough('255, 206, 118', '255, 148, 212', 1.2); } }, // Fly-through #4: Star Gate into 2027!
+    { t: 25.0, fn: () => { setCaption('2027 · 洪玉婷 元旦快乐', 'Happy New Year 2027'); const p = camToWorld(0, 82, 840, cam); spawnText3D('洪玉婷\n元旦快乐', p.x, p.y, p.z, 1.0); } },
+    { t: 26.6, fn: () => { spawnSecondaryGoldRain(); } }, // Secondary "小千輪" gold rain re-ignition!
+  ];
+
+  function restartShow() {
+    showTime = 0;
+    fired.clear();
+    hideMemoryPhoto();
+    resetWishOverlay();
+    if (audio && audio.customAudio && audio.enabled) {
+      audio.customAudio.currentTime = 0;
+      audio.customAudio.play().catch(() => {});
+    }
+    hudTimer.textContent = '00.0s';
+    setCaption('跨年的烟火', "New Year's fireworks");
+  }
+
+  // ---------------- Exact 3-Rule Hand Gesture State Machine ----------------
+  // Rule 1: 食指 (POINT)     → steers 3D camera yaw/pitch/roll + launches along aim
+  // Rule 2: 握拳 (FIST)      → rapid-fire launches
+  // Rule 3: 握拳松开 (FIST→OPEN) → massive full-sky salvo burst!
+  let gestureActive = false;
+  let mpCamera = null;
+  let mpHands = null;
+  let prevGesture = 'NONE';
+  let lastActionTime = 0;
+
+  const HAND_CONNECTIONS = [
+    [0,1],[1,2],[2,3],[3,4],
+    [0,5],[5,6],[6,7],[7,8],
+    [5,9],[9,10],[10,11],[11,12],
+    [9,13],[13,14],[14,15],[15,16],
+    [13,17],[17,18],[18,19],[19,20],
+    [0,17],
+  ];
+
+  function drawIdleHandPip() {
+    const cw = handCanvas.width, ch = handCanvas.height;
+    handCtx.clearRect(0, 0, cw, ch);
+    handCtx.fillStyle = 'rgba(4, 7, 12, 0.35)';
+    handCtx.fillRect(0, 0, cw, ch);
+    handCtx.save();
+    handCtx.translate(cw / 2, ch / 2 + 8);
+    handCtx.strokeStyle = 'rgba(220, 235, 255, 0.3)';
+    handCtx.lineWidth = 1.6;
+    handCtx.lineCap = 'round';
+    [-0.68, -0.32, 0, 0.32, 0.68].forEach((a, i) => {
+      const len = [26, 36, 40, 35, 28][i];
+      handCtx.beginPath();
+      handCtx.moveTo(0, 12);
+      handCtx.lineTo(Math.sin(a) * len, 12 - Math.cos(a) * len);
+      handCtx.stroke();
+      handCtx.beginPath();
+      handCtx.arc(Math.sin(a) * len, 12 - Math.cos(a) * len, 2.2, 0, Math.PI * 2);
+      handCtx.fillStyle = 'rgba(255,255,255,0.48)';
+      handCtx.fill();
+    });
+    handCtx.restore();
+  }
+
+  function drawHandSkeleton(lm) {
+    const cw = handCanvas.width, ch = handCanvas.height;
+    handCtx.clearRect(0, 0, cw, ch);
+    handCtx.fillStyle = 'rgba(4, 8, 14, 0.55)';
+    handCtx.fillRect(0, 0, cw, ch);
+    if (!lm) return;
+
+    handCtx.strokeStyle = 'rgba(240, 248, 255, 0.9)';
+    handCtx.lineWidth = 1.8;
+    handCtx.lineCap = 'round';
+    for (const [a, b] of HAND_CONNECTIONS) {
+      handCtx.beginPath();
+      handCtx.moveTo((1 - lm[a].x) * cw, lm[a].y * ch);
+      handCtx.lineTo((1 - lm[b].x) * cw, lm[b].y * ch);
+      handCtx.stroke();
+    }
+    for (let i = 0; i < lm.length; i++) {
+      handCtx.beginPath();
+      handCtx.arc((1 - lm[i].x) * cw, lm[i].y * ch, i === 8 ? 3.2 : 2, 0, Math.PI * 2);
+      handCtx.fillStyle = i === 8 ? '#7ef2ff' : '#ffffff';
+      handCtx.fill();
+    }
+  }
+
+  function isExtended(lm, tip, pip) {
+    return lm[tip].y < lm[pip].y - 0.024;
+  }
+
+  function classifyGesture(lm) {
+    const idx = isExtended(lm, 8, 6);
+    const mid = isExtended(lm, 12, 10);
+    const ring = isExtended(lm, 16, 14);
+    const pinky = isExtended(lm, 20, 18);
+    const count = [idx, mid, ring, pinky].filter(Boolean).length;
+    if (count === 0) return 'FIST';
+    if (count === 1 && idx) return 'POINT';
+    if (count >= 4) return 'OPEN';
+    return 'OTHER';
+  }
+
+  function handleHandResults(results) {
+    const lm = results.multiHandLandmarks && results.multiHandLandmarks[0];
+    if (!lm) {
+      drawIdleHandPip();
+      handStatus.textContent = '未检测到手部';
+      aimReticle.classList.add('hidden');
+      // Gently return camera to level when no hand is present
+      cam.targetYaw = 0;
+      cam.targetPitch = 0.14;
+      cam.targetRoll = 0;
+      cam.targetZ = -420;
+      prevGesture = 'NONE';
+      return;
+    }
+
+    drawHandSkeleton(lm);
+    const g = classifyGesture(lm);
+    const now = performance.now();
+    // Normalized fingertip position (-1 .. +1)
+    const nx = ((1 - lm[8].x) - 0.5) * 2;
+    const ny = (lm[8].y - 0.5) * 2;
+
+    if (g === 'POINT') {
+      handStatus.textContent = '食指 · 转向发射';
+      // Real-time 3D camera steering follows the user's index finger!
+      cam.targetYaw = nx * 0.52;
+      cam.targetPitch = clamp(0.14 - ny * 0.24, -0.06, 0.36);
+      cam.targetRoll = nx * 0.24; // dramatic horizon bank just like video!
+      cam.targetZ = -360;
+
+      aimReticle.classList.remove('hidden');
+      aimReticle.style.left = `${(1 - lm[8].x) * W}px`;
+      aimReticle.style.top = `${lm[8].y * H}px`;
+
+      if (now - lastActionTime > 480) {
+        launchRocket3D(nx * 460, clamp(280 - ny * 160, 160, 440), rand(580, 900), Math.random() < 0.25 ? 'heart' : 'chrysanthemum', 0.96);
+        lastActionTime = now;
+      }
+    } else if (g === 'FIST') {
+      handStatus.textContent = '握拳 · 连射中';
+      aimReticle.classList.add('hidden');
+      cam.targetZ = -390;
+      if (now - lastActionTime > 250) {
+        launchRocket3D(rand(-420, 420), rand(220, 420), rand(580, 920), Math.random() < 0.45 ? 'willow' : 'chrysanthemum', 0.95);
+        lastActionTime = now;
+      }
+    } else if (g === 'OPEN') {
+      aimReticle.classList.add('hidden');
+      // Edge-triggered: releasing from FIST → OPEN launches massive salvo!
+      if (prevGesture === 'FIST' && now - lastActionTime > 380) {
+        handStatus.textContent = '握拳松开 · 齐射!';
+        triggerSalvo3D();
+        cam.targetZ = -480;
+        lastActionTime = now;
+      } else {
+        handStatus.textContent = '五指张开 · 待机';
+        cam.targetYaw = 0;
+        cam.targetPitch = 0.14;
+        cam.targetRoll = 0;
+        cam.targetZ = -420;
+      }
+    } else {
+      handStatus.textContent = '手势追踪中';
+      aimReticle.classList.add('hidden');
+    }
+
+    prevGesture = g;
+  }
+
+  async function toggleGestureMode() {
+    if (gestureActive) {
+      gestureActive = false;
+      btnGesture.classList.remove('is-on');
+      handPip.classList.remove('active');
+      aimReticle.classList.add('hidden');
+      if (mpCamera && mpCamera.stop) mpCamera.stop();
+      if (webcamVideo.srcObject) {
+        webcamVideo.srcObject.getTracks().forEach((t) => t.stop());
+        webcamVideo.srcObject = null;
+      }
+      handStatus.textContent = '点击画面燃放';
+      cam.targetYaw = 0;
+      cam.targetPitch = 0.14;
+      cam.targetRoll = 0;
+      cam.targetZ = -420;
+      drawIdleHandPip();
+      return;
+    }
+
+    if (typeof Hands === 'undefined' || typeof Camera === 'undefined') {
+      handStatus.textContent = '手势库加载中/离线';
+      return;
+    }
+    try {
+      handStatus.textContent = '请求摄像头权限...';
+      if (!mpHands) {
+        mpHands = new Hands({
+          locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${file}`,
+        });
+        mpHands.setOptions({
+          maxNumHands: 1,
+          modelComplexity: 1,
+          minDetectionConfidence: 0.62,
+          minTrackingConfidence: 0.55,
+        });
+        mpHands.onResults(handleHandResults);
+      }
+      mpCamera = new Camera(webcamVideo, {
+        onFrame: async () => {
+          if (gestureActive && mpHands) await mpHands.send({ image: webcamVideo });
+        },
+        width: 320,
+        height: 240,
+      });
+      await mpCamera.start();
+      gestureActive = true;
+      btnGesture.classList.add('is-on');
+      handPip.classList.add('active');
+      handStatus.textContent = '请伸手到镜头前';
+    } catch (err) {
+      gestureActive = false;
+      btnGesture.classList.remove('is-on');
+      handPip.classList.remove('active');
+      handStatus.textContent = '未获摄像头权限';
+      console.warn(err);
+    }
+  }
+
+  // ---------------- Mouse / Touch Steering & Firing Fallback ----------------
+  let isPointerDown = false;
+  let lastPointerShot = 0;
+
+  stage.addEventListener('pointermove', (e) => {
+    // Only steer camera with mouse when webcam hand-tracking isn't actively driving it
+    if (!gestureActive) {
+      const nx = (e.clientX / W - 0.5) * 2;
+      const ny = (e.clientY / H - 0.5) * 2;
+      cam.targetYaw = nx * 0.46;
+      cam.targetPitch = clamp(0.14 - ny * 0.22, -0.05, 0.34);
+      cam.targetRoll = nx * 0.2;
+    }
+    if (!isPointerDown) return;
+    const now = performance.now();
+    if (now - lastPointerShot > 190) {
+      const nx = (e.clientX / W - 0.5) * 2;
+      const ny = (e.clientY / H - 0.5) * 2;
+      launchRocket3D(nx * 460, clamp(300 - ny * 180, 160, 440), rand(580, 900), 'chrysanthemum', 0.9);
+      lastPointerShot = now;
+    }
+  });
+
+  stage.addEventListener('pointerleave', () => {
+    if (!gestureActive) {
+      cam.targetYaw = 0;
+      cam.targetPitch = 0.14;
+      cam.targetRoll = 0;
+    }
+  });
+
+  stage.addEventListener('pointerdown', (e) => {
+    if (e.target.closest('.hud-bottom-right') || e.target.closest('.hud-top-right') || e.target.closest('.restore-hud-btn')) return;
+    isPointerDown = true;
+    const nx = (e.clientX / W - 0.5) * 2;
+    const ny = (e.clientY / H - 0.5) * 2;
+    const types = ['chrysanthemum', 'willow', 'heart', 'planet'];
+    launchRocket3D(nx * 460, clamp(300 - ny * 180, 160, 440), rand(560, 900), types[randInt(0, 3)], rand(0.95, 1.18));
+    lastPointerShot = performance.now();
+  });
+
+  window.addEventListener('pointerup', () => { isPointerDown = false; });
+
+  btnReplay.addEventListener('click', restartShow);
+  btnSalvo.addEventListener('click', triggerSalvo3D);
+  btn2027.addEventListener('click', () => {
+    hideMemoryPhoto();
+    setCaption('2027 · 洪玉婷 元旦快乐', 'Happy New Year 2027');
+    const p = camToWorld(0, 82, 840, cam);
+    spawnText3D('洪玉婷\n元旦快乐', p.x, p.y, p.z, 1.0);
+    setTimeout(spawnSecondaryGoldRain, 2100);
+  });
+  btnPhoto.addEventListener('click', () => photoInput.click());
+  btnGesture.addEventListener('click', toggleGestureMode);
+  handPip.addEventListener('click', toggleGestureMode);
+  btnSound.addEventListener('click', () => audio.toggle());
+
+  const musicPromptBtn = document.getElementById('musicPromptBtn');
+  if (musicPromptBtn) {
+    musicPromptBtn.addEventListener('click', () => audio.toggle(true));
+  }
+  const btnMusic = document.getElementById('btnMusic');
+  const musicInput = document.getElementById('musicInput');
+  if (btnMusic && musicInput) {
+    btnMusic.addEventListener('click', () => musicInput.click());
+    musicInput.addEventListener('change', (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const url = URL.createObjectURL(file);
+      audio.loadCustomAudio(url);
+      e.target.value = '';
+    });
+  }
+  // Auto-start ambient music + firework audio on first interaction anywhere on screen
+  let audioAutoStarted = false;
+  window.addEventListener('pointerdown', (e) => {
+    if (audioAutoStarted) return;
+    if (e.target.closest('#btnSound') || e.target.closest('#btnMusic')) return;
+    audioAutoStarted = true;
+    audio.toggle(true);
+  }, { once: false });
+
+  function toggleHud() {
+    const hidden = hud.classList.toggle('is-hidden');
+    restoreHudBtn.classList.toggle('hidden', !hidden);
+  }
+  btnMinimal.addEventListener('click', toggleHud);
+  restoreHudBtn.addEventListener('click', toggleHud);
+
+  window.addEventListener('keydown', (e) => {
+    const k = e.key.toLowerCase();
+    if (e.code === 'Space') { e.preventDefault(); triggerSalvo3D(); }
+    else if (k === 'r') restartShow();
+    else if (k === '2') { hideMemoryPhoto(); const p = camToWorld(0, 82, 840, cam); spawnText3D('洪玉婷\n元旦快乐', p.x, p.y, p.z, 1.0); }
+    else if (k === 'h') toggleHud();
+    else if (k === 'm') showMemoryPhoto(null, 1800);
+    else if (k === 'p') launchRocket3D(rand(-240, 240), rand(260, 380), 700, 'planet', 1.12);
+    else if (k === 'l') launchRocket3D(rand(-240, 240), rand(260, 380), 700, 'heart', 1.18);
+  });
+
+  // ---------------- Main 3D Render Loop ----------------
+  let lastFrame = performance.now();
+
+  function tick(now) {
+    const dt = Math.min((now - lastFrame) / 1000, 0.05);
+    lastFrame = now;
+    const tSec = now / 1000;
+
+    // Lyric & chapter timeline
+    showTime += dt;
+    hudTimer.textContent = `${showTime.toFixed(1).padStart(4, '0')}s`;
+    for (let i = 0; i < TIMELINE.length; i++) {
+      if (!fired.has(i) && showTime >= TIMELINE[i].t) {
+        fired.add(i);
+        TIMELINE[i].fn();
+      }
+    }
+    if (showTime >= LOOP_DURATION) restartShow();
+    // Auto-fade bottom caption while blessing cards are showing (cleaner hierarchy!)
+    const cardsVisible = showTime >= 13.6 && showTime <= 23.2;
+    captionBox.style.opacity = cardsVisible ? '0' : '1';
+    skylineFlash *= Math.pow(0.06, dt);
+    updateWishOverlay(showTime);
+
+    // 4-act FPV cruise path + live gesture / mouse look-around offset + burst shake
+    updateCamera(dt, showTime);
+
+    const cosY = Math.cos(cam.yaw), sinY = Math.sin(cam.yaw);
+    const cosP = Math.cos(cam.pitch), sinP = Math.sin(cam.pitch);
+    const cosR = Math.cos(cam.roll), sinR = Math.sin(cam.roll);
+
+    // Draw 3D sky, aurora, suspension bridge, city & horizon reflections
+    draw3DEnvironment(tSec, cosY, sinY, cosP, sinP, cosR, sinR);
+
+    // Soft trail fade on FX canvas
+    fxCtx.save();
+    fxCtx.globalCompositeOperation = 'destination-out';
+    fxCtx.fillStyle = 'rgba(0, 0, 0, 0.25)';
+    fxCtx.fillRect(0, 0, W, H);
+    fxCtx.restore();
+
+    fxCtx.save();
+    fxCtx.globalCompositeOperation = 'lighter';
+
+    // 0. Lit Drifting Smoke Clouds (atmospheric depth!)
+    for (let i = smokeClouds.length - 1; i >= 0; i--) {
+      const sc = smokeClouds[i];
+      sc.life += dt;
+      if (sc.life >= sc.maxLife) { smokeClouds.splice(i, 1); continue; }
+      sc.x += sc.vx * dt;
+      sc.y += sc.vy * dt;
+      sc.z += sc.vz * dt;
+      const p = project3D(sc.x, sc.y, sc.z, cosY, sinY, cosP, sinP, cosR, sinR);
+      if (!p) continue;
+      const prog = sc.life / sc.maxLife;
+      const fade = Math.sin(prog * Math.PI);
+      const a = sc.alpha * fade;
+      const rad = sc.radius * p.scale * (0.78 + 0.55 * prog);
+      const sg = fxCtx.createRadialGradient(p.sx, p.sy, 0, p.sx, p.sy, rad);
+      sg.addColorStop(0, `rgba(${sc.color}, ${a.toFixed(3)})`);
+      sg.addColorStop(1, 'rgba(0,0,0,0)');
+      fxCtx.fillStyle = sg;
+      fxCtx.beginPath();
+      fxCtx.arc(p.sx, p.sy, rad, 0, Math.PI * 2);
+      fxCtx.fill();
+    }
+
+    // 1. 3D Additive Blooms + Water Reflections
+    for (let i = blooms.length - 1; i >= 0; i--) {
+      const b = blooms[i];
+      b.life += dt;
+      if (b.life >= b.maxLife) { blooms.splice(i, 1); continue; }
+      const p = project3D(b.x, b.y, b.z, cosY, sinY, cosP, sinP, cosR, sinR);
+      if (!p) continue;
+      const prog = b.life / b.maxLife;
+      const a = b.alpha * Math.pow(1 - prog, 1.8);
+      const rad = b.radius * p.scale * (0.7 + 0.55 * prog);
+      const g = fxCtx.createRadialGradient(p.sx, p.sy, 0, p.sx, p.sy, rad);
+      g.addColorStop(0, `rgba(${b.color}, ${a.toFixed(3)})`);
+      g.addColorStop(0.5, `rgba(${b.color}, ${(a * 0.3).toFixed(3)})`);
+      g.addColorStop(1, 'rgba(0,0,0,0)');
+      fxCtx.fillStyle = g;
+      fxCtx.beginPath();
+      fxCtx.arc(p.sx, p.sy, rad, 0, Math.PI * 2);
+      fxCtx.fill();
+
+      // Mirror glow onto the lake surface (y = -b.y)
+      const rp = project3D(b.x, -b.y * 0.5, b.z, cosY, sinY, cosP, sinP, cosR, sinR);
+      if (rp) {
+        const rg = fxCtx.createRadialGradient(rp.sx, rp.sy, 0, rp.sx, rp.sy, rad * 0.72);
+        rg.addColorStop(0, `rgba(${b.color}, ${(a * 0.28).toFixed(3)})`);
+        rg.addColorStop(1, 'rgba(0,0,0,0)');
+        fxCtx.fillStyle = rg;
+        fxCtx.beginPath();
+        fxCtx.arc(rp.sx, rp.sy, rad * 0.72, 0, Math.PI * 2);
+        fxCtx.fill();
+      }
+    }
+
+    // 2. 3D Pulsing Heart Halo around Photo Memories
+    for (let i = heartRings.length - 1; i >= 0; i--) {
+      const hr = heartRings[i];
+      hr.life += dt;
+      if (hr.life >= hr.maxLife) { heartRings.splice(i, 1); continue; }
+      const fade = Math.sin((hr.life / hr.maxLife) * Math.PI);
+      const pulse = 1 + 0.045 * Math.sin(hr.life * 4.5);
+      for (let j = 0; j < hr.count; j++) {
+        const th = (Math.PI * 2 * j) / hr.count + hr.life * 0.14;
+        const hx = 16 * Math.pow(Math.sin(th), 3) * 14 * hr.scale * pulse;
+        const hy = (13 * Math.cos(th) - 5 * Math.cos(2 * th) - 2 * Math.cos(3 * th) - Math.cos(4 * th)) * 13 * hr.scale * pulse;
+        const p = project3D(hr.cx + hx, hr.cy + hy, hr.cz, cosY, sinY, cosP, sinP, cosR, sinR);
+        if (!p) continue;
+        const alpha = fade * (0.65 + 0.35 * Math.sin(tSec * 7 + j * 1.3)) * 0.85;
+        const r = (j % 3 === 0 ? 5.2 : 3.2) * p.scale * 1.3;
+        const g = fxCtx.createRadialGradient(p.sx, p.sy, 0, p.sx, p.sy, r * 2);
+        g.addColorStop(0, `rgba(255, 240, 250, ${alpha.toFixed(3)})`);
+        g.addColorStop(0.5, `rgba(255, 130, 212, ${(alpha * 0.5).toFixed(3)})`);
+        g.addColorStop(1, 'rgba(0,0,0,0)');
+        fxCtx.fillStyle = g;
+        fxCtx.beginPath();
+        fxCtx.arc(p.sx, p.sy, r * 2, 0, Math.PI * 2);
+        fxCtx.fill();
+      }
+    }
+
+    // 3. 3D Rising Rockets + Reflections
+    for (let i = rockets.length - 1; i >= 0; i--) {
+      const rk = rockets[i];
+      const alive = rk.update(dt);
+      if (rk.trail.length > 1) {
+        fxCtx.beginPath();
+        let started = false;
+        for (const tp of rk.trail) {
+          const p = project3D(tp.x, tp.y, tp.z, cosY, sinY, cosP, sinP, cosR, sinR);
+          if (!p) continue;
+          if (!started) { fxCtx.moveTo(p.sx, p.sy); started = true; }
+          else fxCtx.lineTo(p.sx, p.sy);
+        }
+        const head = project3D(rk.x, rk.y, rk.z, cosY, sinY, cosP, sinP, cosR, sinR);
+        if (head && started) {
+          fxCtx.lineTo(head.sx, head.sy);
+          fxCtx.strokeStyle = 'rgba(255, 238, 210, 0.45)';
+          fxCtx.lineWidth = Math.max(0.9, 1.8 * head.scale);
+          fxCtx.lineCap = 'round';
+          fxCtx.stroke();
+        }
+      }
+      if (!alive) rockets.splice(i, 1);
+    }
+
+    // 4. 3D Firework Particles + LIVE Water Mirror Reflections!
+    // Photoreal upgrades: heat-cooling color shift, tapered silk trails,
+    // subtle harbour breeze drift, optical hot core tip & crackling micro-sparks.
+    const dtFrame = dt * 60;
+    const windX = Math.sin(tSec * 0.32) * 18 + 8;
+    const MAX_PARTICLES = 4200;
+
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const pt = particles[i];
+      pt.life += dt;
+      if (pt.life >= pt.maxLife) {
+        // Real crackle micro-sparks on a subset of dying trailing sparks
+        if (pt.trail && !pt.isMicro && particles.length < MAX_PARTICLES && Math.random() < 0.16) {
+          for (let m = 0; m < 2; m++) {
+            particles.push({
+              x: pt.x, y: pt.y, z: pt.z,
+              vx: pt.vx * 0.25 + rand(-65, 65),
+              vy: pt.vy * 0.25 + rand(-40, 55),
+              vz: pt.vz * 0.25 + rand(-65, 65),
+              size: rand(0.9, 1.5),
+              color: '255, 240, 200',
+              alpha: 0.85,
+              life: 0,
+              maxLife: rand(0.18, 0.34),
+              drag: 0.90,
+              gravity: 130,
+              twinkle: true,
+              isMicro: true,
+            });
+          }
+        }
+        particles.splice(i, 1);
+        continue;
+      }
+
+      if (pt.morph && pt.life < (pt.morphHold || 2.05)) {
+        const pull = 0.14 * dtFrame;
+        pt.vx = (pt.vx + (pt.tx - pt.x) * pull) * 0.8;
+        pt.vy = (pt.vy + (pt.ty - pt.y) * pull) * 0.8;
+        pt.vz = (pt.vz + (pt.tz - pt.z) * pull) * 0.8;
+        pt.x += pt.vx;
+        pt.y += pt.vy;
+        pt.z += pt.vz;
+      } else {
+        const drag = Math.pow(pt.drag, dtFrame);
+        pt.vx = (pt.vx + windX * 0.35 * dt) * drag;
+        pt.vy = pt.vy * drag - pt.gravity * dt;
+        pt.vz *= drag;
+        pt.x += pt.vx * dt;
+        pt.y += pt.vy * dt;
+        pt.z += pt.vz * dt;
+      }
+
+      const prog = pt.life / pt.maxLife;
+      let a = pt.alpha * (1 - Math.pow(prog, 1.55));
+      if (pt.twinkle) a *= 0.54 + 0.46 * Math.sin(tSec * 28 + i * 3.1);
+
+      // Heat-cooling color temperature shift (white-gold birth -> pigment -> warm amber ember)
+      let drawColor = pt.color;
+      if (prog < 0.14 && !pt.isMicro) {
+        drawColor = '255, 250, 232';
+      } else if (prog > 0.72 && !pt.isMicro) {
+        drawColor = '218, 128, 62';
+      }
+
+      const p = project3D(pt.x, pt.y, pt.z, cosY, sinY, cosP, sinP, cosR, sinR);
+      if (pt.trail) {
+        pt.trail.push({ x: pt.x, y: pt.y, z: pt.z });
+        if (pt.trail.length > 9) pt.trail.shift();
+        const tLen = pt.trail.length;
+        if (tLen > 1 && p) {
+          // Graduated tapered DSLR silk trail: thin dim tail -> bright crisp head
+          const prevPts = [];
+          for (let k = 0; k < tLen; k++) {
+            const tp = pt.trail[k];
+            const pp = project3D(tp.x, tp.y, tp.z, cosY, sinY, cosP, sinP, cosR, sinR);
+            if (pp) prevPts.push(pp);
+          }
+          prevPts.push(p);
+          const n = prevPts.length;
+          fxCtx.lineCap = 'round';
+          for (let k = 1; k < n; k++) {
+            const frac = k / (n - 1); // 0 tail -> 1 head
+            fxCtx.beginPath();
+            fxCtx.moveTo(prevPts[k - 1].sx, prevPts[k - 1].sy);
+            fxCtx.lineTo(prevPts[k].sx, prevPts[k].sy);
+            fxCtx.strokeStyle = `rgba(${k === n - 1 ? drawColor : pt.color}, ${(a * frac * 0.68).toFixed(3)})`;
+            fxCtx.lineWidth = clamp(pt.size * p.scale * (0.28 + 0.68 * frac), 0.5, 3.4);
+            fxCtx.stroke();
+          }
+        }
+      }
+      if (p) {
+        const isNearLens = p.depth < 230 && !pt.isMicro;
+        const nearBoost = isNearLens ? clamp(230 / p.depth, 1, 2.4) : 1;
+        const sz = clamp(pt.size * p.scale * 1.12 * (isNearLens ? 1.18 : 1), 0.85, isNearLens ? 11.5 : 5.8);
+        if (isNearLens) {
+          // Soft out-of-focus bokeh ring as spark whips past the camera lens
+          const bg = fxCtx.createRadialGradient(p.sx, p.sy, 0, p.sx, p.sy, sz * 1.9);
+          bg.addColorStop(0, `rgba(${drawColor}, ${(a * 0.58 / Math.sqrt(nearBoost)).toFixed(3)})`);
+          bg.addColorStop(0.55, `rgba(${drawColor}, ${(a * 0.22).toFixed(3)})`);
+          bg.addColorStop(1, 'rgba(0,0,0,0)');
+          fxCtx.fillStyle = bg;
+          fxCtx.beginPath();
+          fxCtx.arc(p.sx, p.sy, sz * 1.9, 0, Math.PI * 2);
+          fxCtx.fill();
+        } else {
+          fxCtx.fillStyle = `rgba(${drawColor}, ${(a * 0.85).toFixed(3)})`;
+          fxCtx.beginPath();
+          fxCtx.arc(p.sx, p.sy, sz, 0, Math.PI * 2);
+          fxCtx.fill();
+        }
+
+        // Crisp incandescent inner core dot for real optical camera feel
+        if (a > 0.25 && !pt.isMicro && !isNearLens) {
+          fxCtx.fillStyle = `rgba(255, 252, 242, ${(a * 0.65).toFixed(3)})`;
+          fxCtx.beginPath();
+          fxCtx.arc(p.sx, p.sy, Math.max(0.5, sz * 0.44), 0, Math.PI * 2);
+          fxCtx.fill();
+        }
+      }
+
+      // Live rippled water reflection (y mirrored below water plane!)
+      if (pt.y > 0 && a > 0.16 && (i & 1) === 0 && !pt.isMicro) {
+        const rippleX = pt.x + Math.sin(tSec * 4.5 + pt.y * 0.04) * 8;
+        const rp = project3D(rippleX, -pt.y * 0.9, pt.z, cosY, sinY, cosP, sinP, cosR, sinR);
+        if (rp) {
+          const rsz = clamp(pt.size * rp.scale * 1.1, 0.8, 5.0);
+          fxCtx.fillStyle = `rgba(${drawColor}, ${(a * 0.24).toFixed(3)})`;
+          fxCtx.beginPath();
+          fxCtx.arc(rp.sx, rp.sy, rsz, 0, Math.PI * 2);
+          fxCtx.fill();
+        }
+      }
+    }
+
+    fxCtx.restore();
+    requestAnimationFrame(tick);
+  }
+
+  // ---------------- Boot + Autoplay (WeChat JSBridge + 1-tap Fallback Curtain) ----------------
+  resize();
+  drawIdleHandPip();
+
+  const startCurtain = document.getElementById('startCurtain');
+  const startCurtainBtn = document.getElementById('startCurtainBtn');
+
+  function markAudioStarted() {
+    audio.enabled = true;
+    audio.init();
+    btnSound.classList.add('is-on');
+    btnSound.textContent = '静音';
+    const mp = document.getElementById('musicPromptBtn');
+    if (mp) mp.classList.add('hidden');
+    if (startCurtain) startCurtain.classList.add('hidden');
+    audioAutoStarted = true;
+  }
+
+  function tryAutoplayMusic(syncRestart = false) {
+    if (!audio || !audio.customAudio) return;
+    if (syncRestart) {
+      audio.customAudio.currentTime = 0;
+      restartShow();
+    }
+    const p = audio.customAudio.play();
+    if (p && typeof p.then === 'function') {
+      p.then(() => {
+        markAudioStarted();
+      }).catch(() => {
+        // Browser blocked unmuted autoplay -> show elegant 1-tap curtain
+        if (startCurtain && !audioAutoStarted) {
+          startCurtain.classList.remove('hidden');
+        }
+      });
+    }
+  }
+
+  // 1) Immediate autoplay attempt (works in desktop/WebViews that permit it)
+  tryAutoplayMusic(false);
+
+  // 2) WeChat built-in browser automatic playback hook (iOS & Android WeChat!)
+  document.addEventListener('WeixinJSBridgeReady', () => {
+    tryAutoplayMusic(false);
+  }, false);
+
+  // 3) 1-tap romantic curtain fallback for iOS Safari / Chrome
+  if (startCurtain) {
+    const enterHandler = (e) => {
+      e.stopPropagation();
+      tryAutoplayMusic(true);
+    };
+    startCurtain.addEventListener('click', enterHandler);
+    if (startCurtainBtn) startCurtainBtn.addEventListener('click', enterHandler);
+  }
+
+  requestAnimationFrame(tick);
+})();
+
+  </script>
+</body>
+</html>

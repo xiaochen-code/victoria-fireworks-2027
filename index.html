@@ -769,7 +769,7 @@ html, body {
         <div class="control-bar">
           <button class="ctrl-btn" id="btnReplay" title="重放完整 29 秒演出 (R)">重放</button>
           <button class="ctrl-btn" id="btnSalvo" title="齐射烟花 (Space)">齐射</button>
-          <button class="ctrl-btn" id="btn2027" title="燃放 洪玉婷 元旦快乐 粒子烟花 (2)">压轴</button>
+          <button class="ctrl-btn" id="btn2027" title="燃放 2027 元旦快乐 粒子烟花 (2)">压轴</button>
           <button class="ctrl-btn" id="btnPhoto" title="上传自定义回忆照片">换照片</button>
           <button class="ctrl-btn" id="btnMusic" title="导入本地 MP3/音频背景音乐">换音乐</button>
           <button class="ctrl-btn pill-toggle" id="btnGesture" title="开启/关闭摄像头手势控制">手势</button>
@@ -1667,8 +1667,8 @@ html, body {
     }
   }
 
-  // 5. 3D Multi-line Chinese Firework Particle Text ("洪玉婷\n元旦快乐")
-  function spawnText3D(text = '洪玉婷\n元旦快乐', cx = 0, cy = 280, cz = 780, scale = 1) {
+  // 5. 3D Multi-line Chinese Firework Particle Text ("2027\n元旦快乐")
+  function spawnText3D(text = '2027\n元旦快乐', cx = 0, cy = 280, cz = 780, scale = 1) {
     addBloom3D(cx, cy, cz, 720 * scale, '255, 224, 178', 0.44, 2.0);
 
     const lines = String(text).split('\n');
@@ -2239,7 +2239,7 @@ html, body {
     { t: 21.5, fn: () => { showMemoryPhoto(11, 700); } },
     { t: 22.3, fn: () => { showMemoryPhoto(12, 1250); } }, // Your photo as the final lingering card!
     { t: 23.7, fn: () => { hideMemoryPhoto(); spawnFlyThrough('255, 206, 118', '255, 148, 212', 1.2); } }, // Fly-through #4: Star Gate into 2027!
-    { t: 25.0, fn: () => { setCaption('2027 · 洪玉婷 元旦快乐', 'Happy New Year 2027'); const p = camToWorld(0, 82, 840, cam); spawnText3D('洪玉婷\n元旦快乐', p.x, p.y, p.z, 1.0); } },
+    { t: 25.0, fn: () => { setCaption('2027 · 元旦快乐', 'Happy New Year 2027'); const p = camToWorld(0, 82, 840, cam); spawnText3D('2027\n元旦快乐', p.x, p.y, p.z, 1.0); } },
     { t: 26.6, fn: () => { spawnSecondaryGoldRain(); } }, // Secondary "小千輪" gold rain re-ignition!
   ];
 
@@ -2514,9 +2514,9 @@ html, body {
   btnSalvo.addEventListener('click', triggerSalvo3D);
   btn2027.addEventListener('click', () => {
     hideMemoryPhoto();
-    setCaption('2027 · 洪玉婷 元旦快乐', 'Happy New Year 2027');
+    setCaption('2027 · 元旦快乐', 'Happy New Year 2027');
     const p = camToWorld(0, 82, 840, cam);
-    spawnText3D('洪玉婷\n元旦快乐', p.x, p.y, p.z, 1.0);
+    spawnText3D('2027\n元旦快乐', p.x, p.y, p.z, 1.0);
     setTimeout(spawnSecondaryGoldRain, 2100);
   });
   btnPhoto.addEventListener('click', () => photoInput.click());
@@ -2560,7 +2560,7 @@ html, body {
     const k = e.key.toLowerCase();
     if (e.code === 'Space') { e.preventDefault(); triggerSalvo3D(); }
     else if (k === 'r') restartShow();
-    else if (k === '2') { hideMemoryPhoto(); const p = camToWorld(0, 82, 840, cam); spawnText3D('洪玉婷\n元旦快乐', p.x, p.y, p.z, 1.0); }
+    else if (k === '2') { hideMemoryPhoto(); const p = camToWorld(0, 82, 840, cam); spawnText3D('2027\n元旦快乐', p.x, p.y, p.z, 1.0); }
     else if (k === 'h') toggleHud();
     else if (k === 'm') showMemoryPhoto(null, 1800);
     else if (k === 'p') launchRocket3D(rand(-240, 240), rand(260, 380), 700, 'planet', 1.12);

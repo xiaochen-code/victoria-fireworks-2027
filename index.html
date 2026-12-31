@@ -1864,26 +1864,41 @@ html, body {
     return c.toDataURL('image/png');
   }
 
-  // Preload & pre-decode photo_01.jpg at startup so first reveal has 0ms delay!
-  const preloadedPhoto = new Image();
-  preloadedPhoto.src = './photo_01.jpg';
-  if (preloadedPhoto.decode) preloadedPhoto.decode().catch(() => {});
+  // Defer photo_01.jpg decode slightly so frame 1 paints with zero hitch!
+  setTimeout(() => {
+    const preloadedPhoto = new Image();
+    preloadedPhoto.src = './photo_01.jpg';
+    if (preloadedPhoto.decode) preloadedPhoto.decode().catch(() => {});
+  }, 450);
 
+  // Store lightweight card descriptors; render PNGs lazily in idle slices (eliminates startup freeze!)
   let memoryPhotos = [
-    { src: makeArtisticMemoryCard('岁岁平安', 'PEACE IN EVERY YEAR', ['#3a2510', '#1e1612', '#09090f']), caption: '2026 → 2027 · 01 / 12' },
-    { src: makeArtisticMemoryCard('常有欢喜', 'MOMENTS OF QUIET JOY', ['#3a221a', '#211412', '#09090f']), caption: '2026 → 2027 · 02 / 12' },
-    { src: makeArtisticMemoryCard('笑口常开', 'KEEP THAT BRIGHT SMILE', ['#3d2b12', '#221a10', '#09090f']), caption: '2026 → 2027 · 03 / 12' },
-    { src: makeArtisticMemoryCard('如愿以偿', 'EVERY WISH FULFILLED', ['#122b36', '#0e1b24', '#09090f']), caption: '2026 → 2027 · 04 / 12' },
-    { src: makeArtisticMemoryCard('万事顺遂', 'MAY EVERYTHING GO WELL', ['#2e241d', '#1c1614', '#09090f']), caption: '2026 → 2027 · 05 / 12' },
-    { src: makeArtisticMemoryCard('所遇皆温柔', 'ALL GOOD THINGS', ['#3a1d28', '#22121a', '#09090f']), caption: '2026 → 2027 · 06 / 12' },
-    { src: makeArtisticMemoryCard('奔赴山海', 'TO NEW HORIZONS', ['#172342', '#11182c', '#09090f']), caption: '2026 → 2027 · 07 / 12' },
-    { src: makeArtisticMemoryCard('前路灿烂', 'MAY YOUR ROAD SHINE', ['#3b2c10', '#20180e', '#09090f']), caption: '2026 → 2027 · 08 / 12' },
-    { src: makeArtisticMemoryCard('好事常伴', 'GOOD DAYS AHEAD', ['#2c1b38', '#1a1224', '#09090f']), caption: '2026 → 2027 · 09 / 12' },
-    { src: makeArtisticMemoryCard('得偿所愿', 'ALL YOU DREAMED OF', ['#10322e', '#0d1f1e', '#09090f']), caption: '2026 → 2027 · 10 / 12' },
-    { src: makeArtisticMemoryCard('来日方长', 'GOOD TIMES AHEAD', ['#3a1a28', '#211118', '#09090f']), caption: '2026 → 2027 · 11 / 12' },
-    { src: makeArtisticMemoryCard('新年快乐', 'HAPPY NEW YEAR', ['#3b290e', '#21170c', '#09090f']), caption: '2026 → 2027 · 12 / 12' },
+    { title: '岁岁平安', sub: 'PEACE IN EVERY YEAR', palette: ['#3a2510', '#1e1612', '#09090f'], caption: '2026 → 2027 · 01 / 12', src: null },
+    { title: '常有欢喜', sub: 'MOMENTS OF QUIET JOY', palette: ['#3a221a', '#211412', '#09090f'], caption: '2026 → 2027 · 02 / 12', src: null },
+    { title: '笑口常开', sub: 'KEEP THAT BRIGHT SMILE', palette: ['#3d2b12', '#221a10', '#09090f'], caption: '2026 → 2027 · 03 / 12', src: null },
+    { title: '如愿以偿', sub: 'EVERY WISH FULFILLED', palette: ['#122b36', '#0e1b24', '#09090f'], caption: '2026 → 2027 · 04 / 12', src: null },
+    { title: '万事顺遂', sub: 'MAY EVERYTHING GO WELL', palette: ['#2e241d', '#1c1614', '#09090f'], caption: '2026 → 2027 · 05 / 12', src: null },
+    { title: '所遇皆温柔', sub: 'ALL GOOD THINGS', palette: ['#3a1d28', '#22121a', '#09090f'], caption: '2026 → 2027 · 06 / 12', src: null },
+    { title: '奔赴山海', sub: 'TO NEW HORIZONS', palette: ['#172342', '#11182c', '#09090f'], caption: '2026 → 2027 · 07 / 12', src: null },
+    { title: '前路灿烂', sub: 'MAY YOUR ROAD SHINE', palette: ['#3b2c10', '#20180e', '#09090f'], caption: '2026 → 2027 · 08 / 12', src: null },
+    { title: '好事常伴', sub: 'GOOD DAYS AHEAD', palette: ['#2c1b38', '#1a1224', '#09090f'], caption: '2026 → 2027 · 09 / 12', src: null },
+    { title: '得偿所愿', sub: 'ALL YOU DREAMED OF', palette: ['#10322e', '#0d1f1e', '#09090f'], caption: '2026 → 2027 · 10 / 12', src: null },
+    { title: '来日方长', sub: 'GOOD TIMES AHEAD', palette: ['#3a1a28', '#211118', '#09090f'], caption: '2026 → 2027 · 11 / 12', src: null },
+    { title: '新年快乐', sub: 'HAPPY NEW YEAR', palette: ['#3b290e', '#21170c', '#09090f'], caption: '2026 → 2027 · 12 / 12', src: null },
     { src: './photo_01.jpg', caption: '2026 → 2027' },
   ];
+
+  // Background lazy warmer: builds 1 card every 260ms after opening frames settle
+  setTimeout(() => {
+    (function warmCardsLazily(i = 0) {
+      if (i >= memoryPhotos.length) return;
+      const item = memoryPhotos[i];
+      if (item && !item.src && item.title) {
+        item.src = makeArtisticMemoryCard(item.title, item.sub, item.palette);
+      }
+      setTimeout(() => warmCardsLazily(i + 1), 260);
+    })(0);
+  }, 1100);
 
   // ---------------- Poetic Calligraphy Wish Overlay ----------------
   const wishRoot = document.getElementById('wish-overlay');
@@ -1960,6 +1975,9 @@ html, body {
     if (!memoryPhotos.length) return;
     memoryIndex = idx !== null ? idx % memoryPhotos.length : (memoryIndex + 1) % memoryPhotos.length;
     const item = memoryPhotos[memoryIndex];
+    if (!item.src && item.title) {
+      item.src = makeArtisticMemoryCard(item.title, item.sub, item.palette);
+    }
     const tilt = (memoryIndex % 2 === 0 ? -1 : 1) * rand(1.4, 3.2);
     memoryCardWrap.style.setProperty('--tilt', `${tilt.toFixed(2)}deg`);
     memoryImg.style.display = 'block';

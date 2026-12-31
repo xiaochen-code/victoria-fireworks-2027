@@ -4,6 +4,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>2026 → 2027 跨年的烟火</title>
+  <link rel="preload" as="image" href="./victoria_harbour.jpg" />
+  <link rel="preload" as="image" href="./photo_01.jpg" />
+  <link rel="preload" as="audio" href="./bgm.mp3" />
 <style>
 *, *::before, *::after {
   box-sizing: border-box;
@@ -1860,6 +1863,11 @@ html, body {
 
     return c.toDataURL('image/png');
   }
+
+  // Preload & pre-decode photo_01.jpg at startup so first reveal has 0ms delay!
+  const preloadedPhoto = new Image();
+  preloadedPhoto.src = './photo_01.jpg';
+  if (preloadedPhoto.decode) preloadedPhoto.decode().catch(() => {});
 
   let memoryPhotos = [
     { src: makeArtisticMemoryCard('岁岁平安', 'PEACE IN EVERY YEAR', ['#3a2510', '#1e1612', '#09090f']), caption: '2026 → 2027 · 01 / 12' },
